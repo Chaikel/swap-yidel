@@ -81,3 +81,12 @@ BEGIN
     SELECT c.id FROM cards c JOIN lists l ON l.id = c.list_id WHERE l.board_id = OLD.board_id
   );
 END;
+
+CREATE TABLE IF NOT EXISTS comments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  card_id INTEGER NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+  author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  body TEXT NOT NULL CHECK(length(body) BETWEEN 1 AND 2000),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+) STRICT;
+CREATE INDEX IF NOT EXISTS comments_by_card ON comments(card_id, id);

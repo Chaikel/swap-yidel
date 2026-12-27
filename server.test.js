@@ -327,3 +327,46 @@ test('assignments respect membership, role and board boundaries', async t => {
   assert.equal((await patch(1, [])).status, 200);
   assert.deepEqual(await getIds(1), []);
 });
+
+test('comments enforce board access, authorship and card deletion', async t => {
+  const db = require('./database')(':memory:');
+  app.locals.db = db;
+  t.after(() => db.close());
+  const { sessionKey } = require('./auth');
+  for (const id of [1, 2, 3, 4]) {
+    db.prepare('INSERT INTO users VALUES (?, ?, ?)').run(id, id + '@example.org', 'test');
+    const key = sessionKey({ headers: { cookie: 'tack=' + id } });
+    db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(key, id, Date.now() + 60000);
+  }
+  db.exec(`
+    INSERT INTO boards VALUES (1,1,'Shared'),(2,1,'Private');
+    INSERT INTO lists VALUES (1,1,'First',0),(2,2,'Other',0);
+    INSERT INTO cards (id,list_id,title,position) VALUES (1,1,'Report',0),(2,2,'Notes',0);
+    INSERT INTO board_members VALUES (1,1,2,'editor',1),(2,1,3,'viewer',1),(3,1,4,'viewer',0);
+  `);
+  const path = '1/cards/1/comments';
+  function call(user, method = 'GET', route = path, body) {
+    return fetch(url + '/api/boards/' + route, {
+      method, headers: { cookie: 'tack=' + user, 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify({ body, author_id: 1 }),
+    });
+  }
+  assert.equal((await call(0)).status, 401);
+  assert.equal((await call(4)).status, 404);
+  assert.equal((await call(2, 'GET', '1/cards/2/comments')).status, 404);
+  assert.equal((await call(3, 'POST', path, 'test')).status, 403);
+  assert.equal((await call(1, 'POST', path, '  ')).status, 400);
+  const comment = await (await call(2, 'POST', path, 'First')).json();
+  assert.equal(comment.author, '2@example.org');
+  assert.ok(Number.isFinite(Date.parse(comment.created_at)));
+  await call(1, 'POST', path, 'Second');
+  const rows = await (await call(3)).json();
+  assert.deepEqual(rows.map(row => row.body), ['First', 'Second']);
+  assert.equal(rows[0].mine, false);
+  assert.equal((await call(1, 'DELETE', path + '/' + comment.id)).status, 404);
+  assert.equal((await call(2, 'DELETE', path + '/' + comment.id)).status, 204);
+  db.exec('DELETE FROM board_members WHERE user_id = 2');
+  assert.equal((await call(2)).status, 404);
+  db.exec('DELETE FROM cards WHERE id = 1');
+  assert.equal(db.prepare('SELECT count(*) AS n FROM comments').get().n, 0);
+});
