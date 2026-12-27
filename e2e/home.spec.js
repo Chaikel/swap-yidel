@@ -50,8 +50,10 @@ test('sign in, revisit the dashboard and log out', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('Incorrect');
   await submit('my test password');
   await expect(page.locator('#identity')).toHaveText('Test Member');
+  await expect(page.locator('#workspace-greeting')).toHaveText('Hello, Test!');
   await page.reload();
   await expect(page.locator('#identity')).toHaveText('Test Member');
+  await expect(page.locator('#workspace-greeting')).toHaveText('Hello, Test!');
   await page.getByText('Log out').click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto('/dashboard');

@@ -41,6 +41,7 @@ test('profile, recovery code and password reset work through the actual pages', 
   await expect(page.locator('#recovery-code')).toBeEmpty();
   await page.getByRole('link', { name: 'Back to boards' }).click();
   await expect(page.locator('#identity')).toHaveText('Alice Example');
+  await expect(page.locator('#workspace-greeting')).toHaveText('Hello, Alice!');
   await expect(page.locator('#profile-avatar')).toHaveAttribute('data-avatar-color', 'violet');
   await page.getByRole('button', { name: 'Log out' }).click();
   await page.getByRole('link', { name: 'Forgot password?' }).click();
@@ -57,6 +58,7 @@ test('profile, recovery code and password reset work through the actual pages', 
   await togglePassword(page,'password');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.locator('#identity')).toHaveText('Alice Example');
+  await expect(page.locator('#workspace-greeting')).toHaveText('Hello, Alice!');
   await page.getByRole('link', { name: 'Account settings' }).click();
   await expect(page.locator('#recovery-state')).toHaveText('No recovery code is active.');
   await page.getByLabel('Current password', { exact: true }).fill(newPassword);
@@ -91,6 +93,7 @@ test('enhanced registration validates confirmation, saves contact details and hi
   await page.locator('#password').fill(password);
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
   await expect(page).toHaveURL(/dashboard$/);
+  await expect(page.locator('#workspace-greeting')).toHaveText('Hello, Taylor!');
   await page.getByRole('link',{name:'Account settings'}).click();
   await expect(page.locator('#profile-first-name')).toHaveValue('Taylor');
   await expect(page.locator('#profile-last-name')).toHaveValue('Reed');
