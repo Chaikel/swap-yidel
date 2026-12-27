@@ -1,3 +1,4 @@
+const { recordActivity } = require('./activity-history');
 const visibleBoards = `
   SELECT b.id, b.title, CASE WHEN b.owner_id = :user THEN 'owner' ELSE m.role END AS role
   FROM boards b LEFT JOIN board_members m
@@ -25,10 +26,13 @@ function teamRoutes(router) {
     if (!['accept', 'decline'].includes(decision)) {
       return res.status(400).json({ error: 'Choose accept or decline.' });
     }
+    const db = req.app.locals.db;
+    const board = db.prepare('SELECT b.id, b.title FROM board_members m JOIN boards b ON b.id = m.board_id WHERE m.id = ? AND m.user_id = ? AND m.accepted = 0').get(req.params.inviteId, req.user.id);
     const action = decision === 'accept' ? 'UPDATE board_members SET accepted = 1' : 'DELETE FROM board_members';
     const result = req.app.locals.db.prepare(action + ' WHERE id = ? AND user_id = ? AND accepted = 0')
       .run(req.params.inviteId, req.user.id);
     if (!result.changes) return res.status(404).json({ error: 'Invitation unavailable.' });
+    if (decision === 'accept') recordActivity(db, board.id, req.user.id, 'Joined board', board.title);
     res.sendStatus(204);
   });
 
@@ -53,6 +57,7 @@ function teamRoutes(router) {
       ON CONFLICT(board_id, user_id) DO NOTHING
     `).run(req.board.id, user.id, role);
     if (!result.changes) return res.status(409).json({ error: 'This person already has an invitation or access.' });
+    recordActivity(db, req.board.id, req.user.id, 'Sent an invitation', req.board.title);
     res.status(201).json({ id: result.lastInsertRowid });
   });
 
@@ -60,6 +65,7 @@ function teamRoutes(router) {
     const result = req.app.locals.db.prepare('DELETE FROM board_members WHERE board_id = ? AND id = ?')
       .run(req.board.id, req.params.memberId);
     if (!result.changes) return res.status(404).json({ error: 'Member unavailable.' });
+    recordActivity(req.app.locals.db, req.board.id, req.user.id, 'Removed access', req.board.title);
     res.sendStatus(204);
   });
 }

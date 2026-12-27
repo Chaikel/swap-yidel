@@ -42,6 +42,7 @@ find('#open-comments').onclick = async () => {
   find('#composer').hidden = post.hidden = readOnly;
   post.disabled = true;
   commentStatus.textContent = 'Loading comments…';
+  populateMentions();
   discussion.showModal();
   try {
     const comments = await api(threadPath);

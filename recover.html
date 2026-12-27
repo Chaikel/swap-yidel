@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/yb.png">
+  <title>Recover password · Tack</title>
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/modern.css">
+  <link rel="stylesheet" href="/account.css">
+  <script defer src="/recover.js"></script>
+</head>
+<body class="account recovery-page">
+    <label class="theme-switch" title="Toggle dark theme">
+      <input type="checkbox" id="theme-toggle" role="switch" aria-label="Dark theme">
+      <span class="theme-track" aria-hidden="true">
+        <svg class="theme-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M19.07 4.93l-1.42 1.42M6.35 17.65l-1.42 1.42"/></svg>
+        <svg class="theme-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20 15A8 8 0 0 1 9 4a8.5 8.5 0 1 0 11 11Z"/></svg>
+      </span>
+    </label>
+  <main>
+    <section>
+      <img class="seal" src="/yb.png" alt="" width="216" height="216">
+      <h1>Tack</h1>
+      <p>One board for each project.<br>One place for all of them.</p>
+    </section>
+    <form id="reset-form" method="post">
+      <h2>Recover password</h2>
+      <p>Use your previously saved recovery code. Without a code, Tack can't reset your password.</p>
+      <label for="reset-email">Email</label>
+      <input id="reset-email" type="email" autocomplete="email" maxlength="254" required>
+      <label for="reset-code">Recovery code</label>
+      <input id="reset-code" type="password" autocomplete="off" spellcheck="false" maxlength="40" required>
+      <label for="reset-password">New password</label>
+      <input id="reset-password" type="password" autocomplete="new-password" minlength="12" required>
+      <label for="reset-confirm">Confirm new password</label>
+      <input id="reset-confirm" type="password" autocomplete="new-password" minlength="12" required>
+      <button type="submit" disabled>Reset password</button>
+      <p role="status"></p>
+      <p id="switch"><a href="/login">Back to sign in</a></p>
+    </form>
+  </main>
+</body>
+</html>

@@ -97,3 +97,54 @@ and stays in SQLite when you sign out.
 
 Resolved invitations, removed assignments and deleted comments disappear
 from the panel. Removing board access clears that board's notifications.
+
+## Board activity, attachments and mentions
+
+Open a shared board's **Activity** button for its latest 100 events (up to 200
+summaries retained per board). The feed includes board, list, card, membership,
+comment and file changes from the time this feature is introduced. The board
+owner and current members can view it. It is a collaboration feed, not an
+immutable compliance audit log. No comment bodies or file contents are logged.
+
+Open an existing card to upload or download an attachment. Each file can be up
+to 5 MB, with limits of 10 files/20 MB per card, 100 MB per board, and 200 MB
+across a board owner's boards. Files are stored in the existing SQLite database;
+viewers can download, editors can upload and remove their own files, and owners
+can remove files on their boards. Downloads are forced attachments rather than
+embedded previews; don't open attachments from untrusted people. Removing a card
+or board permanently deletes its files. Include the SQLite database in backups.
+
+In comments, choose a member in the mention selector or type `@email@domain`
+(`@[email@domain]` is also accepted). Only current board members are eligible.
+Mentioned members receive their normal comment notification labeled **mentioned
+you**, with its direct link and one unread count rather than duplicate alerts.
+
+## Account settings and recovery
+
+Select the avatar in the dashboard header to change your display name or avatar
+color. Your sign-in email remains unchanged. A password change requires the
+current password, signs out all devices and invalidates any previous recovery
+code.
+
+Recovery is opt-in: while signed in, generate a private recovery code under
+Account settings by confirming your current password. Save the code securely; the
+app displays it only once and stores only its SHA-256 hash. Use **Forgot password?**
+on the sign-in page, enter the account email and previously saved code, and
+choose a new password. Reset consumes the code, signs out all devices and
+requires signing in again. Create a replacement recovery code afterward.
+Without a previously generated code, Tack cannot recover a forgotten password.
+No recovery emails, external services, or account costs are required.
+
+## Appearance
+
+Tack follows your device’s light or dark appearance initially. Use the moon/sun switch in the header or on the sign-in page to choose a theme; your preference stays on that browser and synchronizes across tabs.
+
+## Task workspace
+
+- Use **My tasks** to see active cards assigned to your account across boards.
+- Use **All cards** to search authorized boards, lists, card titles and descriptions. Filter by priority, assignee, label or due date; board filters temporarily disable drag/reorder to keep hidden cards in position.
+- View deadlines in a monthly **Calendar**, or set a card's priority from No priority, Low, Medium, High or Urgent.
+- **Archive card** hides it from the active board, counts, My tasks, search and calendar. Restore from **Archive** to the original list, at its end. Archived cards keep their details, attachments, assignments, existing comments and notifications. Restore them before editing, adding comments or changing files. Deleting a list or board still permanently deletes all of its cards, including archived cards.
+- **Duplicate card** copies saved title, description, due date, priority, labels and checklist. **Duplicate board**, available to its owner, creates a private copy of its lists and active cards. Copies do not transfer comments, attachments, members, assignments or notifications.
+
+All task details are saved in the same SQLite database, with no new dependencies. Existing cards remain unchanged on upgrade. Owners and editors can archive, restore and duplicate cards within their authorized boards; viewers can see permitted cards but cannot modify them.

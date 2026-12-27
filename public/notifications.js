@@ -25,7 +25,7 @@ function openLinkedCard(cards) {
 function alertText(item) {
   const actor = item.actor || 'Former member';
   if (item.kind === 'invite') return actor + ' invited you to “' + item.board + '”';
-  const verb = item.kind === 'assignment' ? ' assigned you to ' : ' commented on ';
+  const verb = item.kind === 'assignment' ? ' assigned you to ' : item.kind === 'mention' ? ' mentioned you on ' : ' commented on ';
   return actor + verb + '“' + item.card + '” in ' + item.board;
 }
 
@@ -39,7 +39,7 @@ function alertRow(item) {
   if (item.unread) row.className = 'new-alert';
   const link = document.createElement('a');
   link.href = item.kind === 'invite' ? '/dashboard#inbox'
-    : '/dashboard?board=' + item.board_id + '&card=' + item.card_id + (item.kind === 'comment' ? '#comments' : '');
+    : '/dashboard?board=' + item.board_id + '&card=' + item.card_id + (['comment', 'mention'].includes(item.kind) ? '#comments' : '');
   link.textContent = alertText(item);
   link.onclick = async event => {
     if (!item.unread || event.metaKey || event.ctrlKey || event.shiftKey) return;

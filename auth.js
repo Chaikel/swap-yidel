@@ -24,7 +24,9 @@ async function login(req, res) {
   const user = db.prepare('SELECT id, password_hash FROM users WHERE email = ?')
     .get(email.trim().toLowerCase());
   const matches = await bcrypt.compare(password, user?.password_hash || dummyHash);
-  if (!user || !matches) {
+  // A password change during the bcrypt check must not recreate a revoked session.
+  const current = user && db.prepare('SELECT password_hash FROM users WHERE id = ?').get(user.id);
+  if (!user || !matches || current?.password_hash !== user.password_hash) {
     return res.status(401).json({ error: 'Incorrect email or password.' });
   }
 
@@ -44,13 +46,17 @@ function requireUser(req, res, next) {
     WHERE token_hash = ? AND expires_at > ?
   `).get(sessionKey(req), Date.now());
   if (req.user) return next();
-  if (req.path === '/dashboard') return res.redirect('/login');
+  if (req.path === '/dashboard' || req.path === '/account') return res.redirect('/login');
   res.sendStatus(401);
+}
+
+function clearSessionCookie(res) {
+  return res.clearCookie('tack', options);
 }
 
 function logout(req, res) {
   req.app.locals.db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(sessionKey(req));
-  res.clearCookie('tack', options).redirect(303, '/login');
+  clearSessionCookie(res).redirect(303, '/login');
 }
 
 function routes(app) {
@@ -59,6 +65,7 @@ function routes(app) {
   app.get('/api/me', requireUser, (req, res) => res.json(req.user));
   app.get('/dashboard', requireUser, (req, res) => res.sendFile(path.join(__dirname, 'dashboard.html')));
   app.get('/login', (req, res) => res.sendFile(path.join(__dirname, 'public/index.html')));
+  require('./account').routes(app);
 }
 
-module.exports = { routes, sessionKey, requireUser };
+module.exports = { routes, sessionKey, requireUser, clearSessionCookie };
