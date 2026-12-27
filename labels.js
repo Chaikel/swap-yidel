@@ -1,3 +1,4 @@
+const { saveAssignments } = require('./assignments');
 const { replaceChecklist, checklistItem } = require('./checklist');
 const colors = ['green', 'blue', 'red', 'yellow', 'purple', 'orange'];
 
@@ -14,7 +15,7 @@ function validLabels(labels) {
 }
 
 // Save card fields, labels and checklist together so a failed insert leaves the old card intact.
-function saveCard(db, { labels, checklist }, writeCard) {
+function saveCard(db, { labels, checklist, assignees }, writeCard) {
   db.exec('BEGIN');
   try {
     const card = writeCard();
@@ -24,6 +25,7 @@ function saveCard(db, { labels, checklist }, writeCard) {
       for (const label of labels) insert.run(card.id, label.name.trim(), label.color);
     }
     if (card) {
+      saveAssignments(db, card, assignees);
       if (checklist !== undefined) replaceChecklist(db, card.id, checklist);
       card.checklist = db.prepare(
         'SELECT title, completed FROM checklist_items WHERE card_id = ? ORDER BY position, id'

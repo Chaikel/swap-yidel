@@ -56,3 +56,11 @@ invitations grant no board access.
 For local testing, use separate browser profiles for two accounts on the same
 Tack server. Refresh to see changes made by the other account. The default
 localhost address only works on the computer running Tack.
+
+## Assign cards
+
+Owners and editors can open a card, check one or more people under Assigned to,
+then save. Uncheck a person to remove their assignment. The owner and accepted
+members are eligible, including viewers. Assignments do not grant edit access.
+Board members can see member emails. Refresh after a teammate accepts an invite.
+Removing a member clears their assignments only on that board.

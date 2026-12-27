@@ -284,3 +284,46 @@ test('invitations require consent and enforce roles and revocation', async t => 
   assert.equal((await call(1, '1/members/' + members[1].id, 'DELETE')).status, 204);
   assert.equal((await call(3, '1/cards')).status, 404);
 });
+
+test('assignments respect membership, role and board boundaries', async t => {
+  const db = require('./database')(':memory:');
+  app.locals.db = db;
+  t.after(() => db.close());
+  const { sessionKey } = require('./auth');
+  for (const id of [1, 2, 3, 4]) {
+    db.prepare('INSERT INTO users VALUES (?, ?, ?)').run(id, id + '@example.org', 'test');
+    const key = sessionKey({ headers: { cookie: 'tack=' + id } });
+    db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(key, id, Date.now() + 60000);
+  }
+  db.exec(`
+    INSERT INTO boards VALUES (1,1,'Shared'),(2,1,'Other');
+    INSERT INTO lists VALUES (1,1,'Today',0),(2,2,'Later',0);
+    INSERT INTO board_members VALUES (1,1,2,'editor',1),(2,1,3,'viewer',1),
+      (3,1,4,'editor',0),(4,2,2,'editor',1);
+  `);
+  function call(user, path, method = 'GET', data) {
+    return fetch(url + '/api/boards/' + path, {
+      method, headers: { cookie: 'tack=' + user, 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+  }
+  assert.equal((await call(4, '1/roster')).status, 404);
+  const members = await (await call(2, '1/roster')).json();
+  assert.deepEqual(members.map(m => m.id), [1, 2, 3]);
+  const path = '1/lists/1/cards';
+  const data = { title: 'Task', assignees: [1, 2] };
+  assert.equal((await call(1, path, 'POST', data)).status, 201);
+  assert.equal((await call(1, '2/lists/2/cards', 'POST', data)).status, 201);
+  const patch = (user, assignees) => call(user, path + '/1', 'PATCH', { title: 'Task', assignees });
+  assert.equal((await patch(3, [])).status, 403);
+  assert.equal((await patch(2, [4])).status, 400);
+  assert.equal((await patch(2, [2, 99])).status, 400);
+  assert.deepEqual((await (await patch(2)).json()).assignees, [1, 2]);
+  assert.equal((await patch(2, [2, 3])).status, 200);
+  assert.equal((await call(1, '1/members/1', 'DELETE')).status, 204);
+  const getIds = async id => (await (await call(1, id + '/cards')).json())[0].assignees;
+  assert.deepEqual(await getIds(1), [3]);
+  assert.deepEqual(await getIds(2), [1, 2]);
+  assert.equal((await patch(1, [])).status, 200);
+  assert.deepEqual(await getIds(1), []);
+});

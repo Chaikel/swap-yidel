@@ -42,6 +42,10 @@
         <h2 id="action"></h2>
         <div class="editor-body">
           <label><span id="field-name">Board name</span><input required maxlength="80" autocomplete="off"></label>
+          <fieldset id="assignments" hidden>
+            <legend>Assigned to</legend>
+            <div id="people"></div>
+          </fieldset>
           <label hidden>Description (optional)
             <textarea id="description" maxlength="2000" rows="5" placeholder="Add notes or context…"></textarea>
             <small>Up to 2,000 characters</small>

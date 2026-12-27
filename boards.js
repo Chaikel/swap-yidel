@@ -1,3 +1,4 @@
+const { roster, validAssignees } = require('./assignments');
 const { visibleBoards, ownerOnly, teamRoutes } = require('./members');
 const { validChecklist, checklistItem } = require('./checklist');
 const { validLabels, saveCard } = require('./labels');
@@ -86,6 +87,10 @@ router.delete('/:id/lists/:listId', (req, res) => {
   res.sendStatus(204);
 });
 
+router.get('/:id/roster', (req, res) => {
+  res.json(roster(req.app.locals.db, req.board.id));
+});
+
 router.get('/:id/cards', (req, res) => {
   const db = req.app.locals.db;
   const cards = db.prepare(`
@@ -109,6 +114,13 @@ router.get('/:id/cards', (req, res) => {
   `).all(req.board.id);
   for (const card of cards) card.checklist = [];
   for (const item of items) byId.get(item.card_id).checklist.push(checklistItem(item));
+  const assignments = db.prepare(`
+    SELECT a.card_id, a.user_id FROM card_assignments a
+    JOIN cards c ON c.id = a.card_id JOIN lists l ON l.id = c.list_id
+    WHERE l.board_id = ? ORDER BY a.user_id
+  `).all(req.board.id);
+  for (const card of cards) card.assignees = [];
+  for (const row of assignments) byId.get(row.card_id).assignees.push(row.user_id);
   res.json(cards);
 });
 
@@ -121,6 +133,10 @@ function validDate(value) {
 }
 
 function validateDetails(req, res, next) {
+  const { assignees } = req.body;
+  if (assignees !== undefined && !validAssignees(assignees, roster(req.app.locals.db, req.board.id))) {
+    return res.status(400).json({ error: 'Choose current board members. Refresh if membership changed.' });
+  }
   const { description, due_date, labels, checklist } = req.body;
   if (checklist !== undefined && !validChecklist(checklist)) {
     return res.status(400).json({ error: 'Use up to 30 checklist items with 1–120 characters each.' });

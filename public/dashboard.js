@@ -13,6 +13,25 @@ const insideBoard = selected !== null;
 const collection = insideBoard ? 'boards/' + selected + '/lists' : 'boards';
 const kind = insideBoard ? 'list' : 'board';
 let readOnly = false;
+let membersById = new Map();
+
+function showPeople(ids) {
+  const people = find('#people');
+  people.replaceChildren();
+  for (const member of membersById.values()) {
+    if (readOnly && !ids.includes(member.id)) continue;
+    const label = document.createElement('label');
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.value = member.id;
+    check.checked = ids.includes(member.id);
+    const role = document.createElement('small');
+    role.textContent = member.role;
+    label.append(check, member.email, role);
+    people.append(label);
+  }
+  if (!people.children.length) people.textContent = 'Unassigned';
+}
 let operation;
 let target;
 let cardList;
@@ -42,6 +61,8 @@ function edit(action, item, listId) {
   find('#action').textContent = action + ' ' + type;
   find('#field-name').textContent = listId ? 'Card title' : insideBoard ? 'List name' : 'Board name';
   input.value = item?.title || '';
+  find('#assignments').hidden = !listId || deleting;
+  if (listId && !deleting) showPeople(item?.assignees || []);
   find('#date-field').hidden = !listId || deleting;
   due.value = item?.due_date || '';
   find('#labels').hidden = !listId || deleting;
@@ -85,6 +106,7 @@ find('dialog form').onsubmit = async event => {
     const path = cardList ? collection + '/' + cardList + '/cards' : collection;
     const fields = { title: input.value };
     if (cardList) {
+      fields.assignees = [...find('#people').querySelectorAll(':checked')].map(box => Number(box.value));
       fields.description = description.value;
       fields.due_date = due.value || null;
       fields.checklist = [...items.children].map(row => ({
@@ -152,6 +174,12 @@ function showCards(column, listId, cards) {
       summary.append(bar);
       title.append(summary);
     }
+    if (card.assignees.length) {
+      const names = document.createElement('span');
+      names.className = 'assigned';
+      names.textContent = 'Assigned to ' + card.assignees.map(id => membersById.get(id)?.email || 'Member').join(', ');
+      title.append(names);
+    }
     title.onclick = () => edit('Edit', card, listId);
     const remove = document.createElement('button');
     remove.textContent = '×';
@@ -213,6 +241,8 @@ async function load() {
       const board = await api('boards/' + selected);
       find('h1').textContent = board.title;
       document.title = board.title + ' · Tack';
+      const members = await api('boards/' + selected + '/roster');
+      membersById = new Map(members.map(member => [member.id, member]));
       readOnly = board.role === 'viewer';
       find('#role').textContent = board.role;
       find('#share').hidden = board.role !== 'owner';
@@ -236,6 +266,8 @@ async function load() {
 window.addEventListener('pageshow', load);
 window.addEventListener('pagehide', () => {
   dialog.close();
+  membersById.clear();
+  find('#people').replaceChildren();
   find('#sharing').close();
   find('#requests').replaceChildren();
   find('#members').replaceChildren();
@@ -506,6 +538,7 @@ find('#share').onclick = async () => {
   }
 };
 find('#close-share').onclick = () => sharing.close();
+sharing.onclose = () => { if (!document.hidden) load(); };
 find('#sharing form').onsubmit = async event => {
   event.preventDefault();
   find('#invite').disabled = true;
