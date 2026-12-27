@@ -29,33 +29,37 @@
         <button class="delete">Delete</button>
       </article>
     </template>
-    <dialog>
+    <dialog aria-labelledby="action">
       <form>
         <h2 id="action"></h2>
-        <label><span id="field-name">Board name</span><input required maxlength="80" autocomplete="off"></label>
-        <label hidden>Description (optional)
-          <textarea id="description" maxlength="2000" rows="5" placeholder="Add notes or context…"></textarea>
-          <small>Up to 2,000 characters</small>
-        </label>
-        <div id="date-field" hidden>
-          <label for="due">Due date (optional)</label>
-          <input type="date" id="due" min="0001-01-01" max="9999-12-31">
-          <button type="button" id="clear-date">Clear date</button>
+        <div class="editor-body">
+          <label><span id="field-name">Board name</span><input required maxlength="80" autocomplete="off"></label>
+          <label hidden>Description (optional)
+            <textarea id="description" maxlength="2000" rows="5" placeholder="Add notes or context…"></textarea>
+            <small>Up to 2,000 characters</small>
+          </label>
+          <div id="date-field" hidden>
+            <label for="due">Due date (optional)</label>
+            <input type="date" id="due" min="0001-01-01" max="9999-12-31">
+            <button type="button" id="clear-date">Clear date</button>
+          </div>
+          <fieldset id="labels" hidden>
+            <legend>Labels</legend>
+            <div id="label-rows"></div>
+            <button type="button" id="add-label">+ Add label</button>
+          </fieldset>
+          <fieldset id="checklist" hidden>
+            <legend>Checklist <span id="count" aria-live="polite"></span></legend>
+            <div id="items"></div>
+            <button type="button" id="add-item">+ Add item</button>
+          </fieldset>
+          <p id="warning"></p>
         </div>
-        <fieldset id="labels" hidden>
-          <legend>Labels</legend>
-          <div id="label-rows"></div>
-          <button type="button" id="add-label">+ Add label</button>
-        </fieldset>
-        <fieldset id="checklist" hidden>
-          <legend>Checklist <span id="count" aria-live="polite"></span></legend>
-          <div id="items"></div>
-          <button type="button" id="add-item">+ Add item</button>
-        </fieldset>
-        <p id="warning"></p>
-        <p role="alert" class="error"></p>
-        <button type="button" id="cancel">Cancel</button>
-        <button id="save"></button>
+        <footer>
+          <p role="alert" class="error"></p>
+          <button type="button" id="cancel">Cancel</button>
+          <button id="save"></button>
+        </footer>
       </form>
     </dialog>
   </main>

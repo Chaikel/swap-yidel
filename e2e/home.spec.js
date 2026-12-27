@@ -338,3 +338,28 @@ test('checklist progress persists through moves, edits and removal', async ({ pa
   await expect(page.getByText('Essay', { exact: true })).toBeVisible();
   await expect(summary).toHaveCount(0);
 });
+
+test('phone layout keeps card controls and long checklists inside the viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  const data = { email: 'mobile@example.org', password: 'sample test password' };
+  await page.request.post('/api/register', { data });
+  await page.request.post('/api/login', { data });
+  const board = await (await page.request.post('/api/boards', { data: { title: 'School' } })).json();
+  for (const title of ['Today', 'Tomorrow']) {
+    await page.request.post('/api/boards/' + board.id + '/lists', { data: { title } });
+  }
+  await page.goto('/dashboard?board=' + board.id);
+  await page.getByText('+ Add card').first().click();
+  await page.getByLabel('Card title').fill('A'.repeat(80));
+  for (let n = 1; n <= 8; n++) {
+    await page.getByText('+ Add item').click();
+    await page.getByLabel('Checklist item', { exact: true }).last().fill('Task ' + n);
+  }
+  await expect(page.locator('#save')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#cancel')).toBeInViewport({ ratio: 1 });
+  await page.locator('#save').click();
+  await expect(page.locator('.completion')).toHaveText('0 of 8 done');
+  await expect(page.locator('article small').first()).toHaveText('1');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await expect(page.locator('.stack button').last()).toBeInViewport({ ratio: 1 });
+});

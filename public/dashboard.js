@@ -60,7 +60,9 @@ function edit(action, item, listId) {
     ? 'Permanently delete “' + item.title + '”' + contents + '?' : '';
   find('[role=alert]').textContent = '';
   save.textContent = action === 'Edit' ? 'Save' : action;
+  dialog.classList.toggle('confirm-delete', deleting);
   dialog.showModal();
+  find('.editor-body').scrollTop = 0;
   if (!deleting) input.select();
 }
 
@@ -162,7 +164,9 @@ function tile(item, cards) {
   const card = find('#tile').content.cloneNode(true);
   const link = card.querySelector('a');
   if (insideBoard) {
-    card.querySelector('small').remove();
+    const count = card.querySelector('small');
+    count.textContent = cards.length;
+    count.title = cards.length === 1 ? '1 card' : cards.length + ' cards';
     link.replaceWith(item.title);
     showCards(card.querySelector("article"), item.id, cards);
   } else {
@@ -188,6 +192,7 @@ async function load() {
       if (!/^[1-9]\d*$/.test(selected)) throw new Error('Board unavailable.');
       const board = await api('boards/' + selected);
       find('h1').textContent = board.title;
+      document.title = board.title + ' · Tack';
     }
     const items = await api(collection);
     const cards = insideBoard ? await api('boards/' + selected + '/cards') : [];

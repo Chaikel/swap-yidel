@@ -1,28 +1,42 @@
 # Tack
-A Kanban board app built with JavaScript, Express and SQLite.
+
+Tack is a personal Kanban board built with HTML, CSS, JavaScript, Express and SQLite.
 
 ## Run locally
 
-Use Node.js 24. From the project folder, run `npm ci` and then `npm start`.
-Open http://127.0.0.1:3000 to see the starter page. Press Ctrl+C to stop the server.
+Use Node.js 24. From the project folder, run:
+
+```sh
+npm ci
+npm start
+```
+
+Open [Tack](http://127.0.0.1:3000) to register or [sign in](http://127.0.0.1:3000/login).
+Press Ctrl+C in the terminal to stop the server. Set PORT to use a different port.
+
+## Try the Level 1 features
+
+1. Create two private boards. Open one and add lists such as To do, Doing and Done.
+2. Add a card, then click its title to edit it. Add a description, due date, colored labels and checklist items. Choose Save.
+3. Drag a card to the insertion line within a list or into another list. With keyboard focus on a card title, use Alt (Option on Mac) and the arrow keys. Up and down reorder cards. Left and right move them to the end of the adjacent list.
+4. Refresh to check the saved order and checklist progress. A due date uses your local calendar. Due soon means the next three days.
+5. Rename a list or board. Try canceling a deletion first. Confirming deletion also removes its contents.
+6. Log out, create a second account and verify that its dashboard starts empty.
 
 ## Tests
 
-Run `npm test` for all three suites. The browser test needs Google Chrome
-installed and port 4173 free. Playwright starts and stops its own server.
+Run `npm test` for all suites. Google Chrome must be installed and port 4173 free for browser tests. Playwright starts and stops its own server.
 
-- `npm run test:unit` checks how the app reads PORT (default 3000, range 1–65535).
-- `npm run test:integration` checks the homepage and verifies that Express
-  does not serve server.js.
-- `npm run test:e2e` opens and refreshes the homepage in headless Chrome.
+- `npm run test:unit` checks input rules and session key handling.
+- `npm run test:integration` exercises SQLite and the HTTP API, including access across accounts.
+- `npm run test:e2e` runs the user flows in Chrome, including time zones and a phone-sized viewport.
 
-## SQLite
+## Data and sessions
 
-Node 24 provides SQLite directly. Starting the server creates tack.sqlite
-beside server.js. Git ignores this file and its journals. Keep local data
-outside public/. Tests use memory or a temporary file.
+Node 24 provides SQLite. Starting the app creates tack.sqlite beside server.js.
+Git ignores this file and its journals. Keep local data outside public/.
+Tests use memory or temporary files.
 
-Each board belongs to one user. Deleting a board also deletes its lists,
-cards, card labels and checklist items. Order lists, cards and checklist
-items by position, then id to break ties. Store due dates as YYYY-MM-DD
-or NULL. Run `npm run test:integration` to check persistence and constraints.
+Passwords are hashed with bcrypt. Sessions expire after seven days or when you log out.
+This lab runs on localhost. Before a public deployment, configure HTTPS and secure cookies,
+add rate limiting to account endpoints and review duplicate email responses.

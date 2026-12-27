@@ -43,12 +43,12 @@ button:disabled { opacity: .65; }
 
 [hidden] { display: none; }
 a { color: inherit; font-weight: 600; }
-header { display: flex; align-items: center; gap: 20px; padding: 20px 7vw; background: #173f36; color: #fff9e9; }
+header { display: flex; align-items: center; gap: 20px; padding: 16px 5vw; background: #173f36; color: #fff9e9; }
 header strong { font: bold 32px Georgia; margin-right: auto; }
 header span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 header form { margin: 0; padding: 0; width: auto; flex-shrink: 0; }
 header button { margin: 0; padding: 8px 16px; }
-.boards { display: block; min-height: auto; padding: 8vh 7vw; }
+.boards { display: block; min-height: auto; padding: clamp(24px,5vh,64px) 5vw; }
 .boards h1 { font-size: 44px; }
 .boards h1::after { display: none; }
 
@@ -59,19 +59,19 @@ header button { margin: 0; padding: 8px 16px; }
 #notice { min-height: 0; }
 #grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,290px),1fr)); gap: 24px; margin-top: 36px; }
 article { background: #ffdf80; border-radius: 4px; padding: 24px; box-shadow: 0 4px 0 #193d3520; }
-article:nth-child(3n+2) { background: #b9ddcd; }
-article:nth-child(3n) { background: #ffc5aa; }
+#grid:not(.columns) article:nth-child(3n+2) { background: #b9ddcd; }
+#grid:not(.columns) article:nth-child(3n) { background: #ffc5aa; }
 article small { margin: 0; text-transform: uppercase; letter-spacing: .14em; }
 .boards h2 { font-size: 32px; margin: 18px 0 36px; }
 article a { text-decoration: none; }
 article a:hover { text-decoration: underline; }
 .boards article button, #cancel { color: inherit; background: transparent; border: 0; padding: 6px 12px 6px 0; }
 .boards article button:hover, #cancel:hover { text-decoration: underline; }
-dialog { width: min(420px,92%); border: none; border-radius: 8px; color: inherit; background: #fffaf0; padding: 30px; }
+dialog { width: min(500px,94%); border: none; border-radius: 8px; color: inherit; background: #fffaf0; padding: 0; }
 dialog::backdrop { background: #0c2823aa; }
 dialog form { width: 100%; padding: 0; }
 dialog input { margin-top: 6px; }
-#save { float: right; }
+
 
 #grid.columns {
   display: flex;
@@ -81,17 +81,17 @@ dialog input { margin-top: 6px; }
   gap: 16px;
 }
 .columns article {
-  flex: 0 0 min(290px, 90%);
+  flex: 0 0 min(310px, 92%);
   background: #e2e8df;
   border-top: 5px solid #38745c;
   padding: 18px;
 }
 .columns article:nth-child(3n+2) { border-color: #d8a23b; }
 .columns article:nth-child(3n) { border-color: #cf7051; }
-.columns h2 { font: 650 20px/1.3 system-ui; letter-spacing: normal; margin: 0 0 20px; }
+.columns h2 { font: 650 20px/1.3 system-ui; letter-spacing: normal; margin: 0 0 4px; }
 .boards .columns button { font-size: 14px; }
 
-.columns h2 { margin-bottom: 4px; }
+
 .stack { display: grid; gap: 10px; margin: 12px 0 6px; }
 .stack > div {
   display: flex;
@@ -196,3 +196,56 @@ dialog input { margin-top: 6px; }
 #checklist #add-item { border: none; text-decoration: underline; }
 .completion { display: block; margin-top: 12px; font: 600 12px/1.5 system-ui; }
 .completion progress { display: block; width: 100%; height: 8px; accent-color: #176449; }
+
+/* Board navigation and list counts */
+header strong::after { content: '.'; color: coral; }
+:focus-visible { outline: 3px solid #387cc3; outline-offset: 2px; }
+.toolbar { border-bottom: 1px solid #193d3533; padding-bottom: 20px; }
+#notice:empty { display: none; }
+#grid:not(.columns) article { display: grid; grid-template-columns: auto 1fr; align-content: start; }
+#grid:not(.columns) article :is(small, h2) { grid-column: 1 / -1; }
+#grid:not(.columns) article button { justify-self: start; }
+.columns article { min-width: 0; border-radius: 9px; }
+.columns small {
+  float: right;
+  margin-left: 10px;
+  background: #fffefa;
+  border-radius: 14px;
+  padding: 2px 9px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+.boards article button.delete:hover,
+.boards .stack button:last-child:hover { color: #992811; }
+.stack [data-card]:focus-within { box-shadow: 0 0 0 2px #387cc3; }
+.stack [data-card] button { min-width: 0; }
+.stack { grid-template-columns: minmax(0, 1fr); }
+
+/* Only the fields scroll, keeping the actions reachable. */
+dialog form { display: flex; flex-direction: column; max-height: 88dvh; }
+.boards dialog h2 { margin: 0; font-size: 28px; padding: 20px 24px 12px; }
+.editor-body { overflow-y: auto; padding: 0 24px 10px; overscroll-behavior: contain; }
+.editor-body > label:first-child { margin-top: 4px; }
+dialog footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid #193d3526;
+  padding: 14px 24px;
+}
+dialog footer .error { width: 100%; margin: 0 0 10px; }
+dialog footer .error:empty { display: none; }
+.confirm-delete #save { background: #982e20; }
+body:has(dialog[open]) { overflow: hidden; }
+@media (max-width: 600px) {
+  header { gap: 12px; font-size: 14px; }
+  header button { padding: 8px 12px; }
+  .boards h1 { font-size: 34px; }
+  #grid { margin-top: 20px; }
+  #back { margin-bottom: 16px; }
+  .boards dialog h2, .editor-body, dialog footer { padding-inline: 16px; }
+  .boards article button, #labels button, #checklist button { min-height: 44px; }
+  .boards .stack button:last-child, #items button, #label-rows button { min-width: 44px; }
+  .columns article { padding: 14px; }
+}
