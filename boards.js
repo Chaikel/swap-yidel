@@ -78,4 +78,50 @@ router.delete('/:id/lists/:listId', (req, res) => {
   res.sendStatus(204);
 });
 
+router.get('/:id/cards', (req, res) => {
+  const db = req.app.locals.db;
+  res.json(db.prepare(`
+    SELECT cards.id, cards.list_id, cards.title
+    FROM cards JOIN lists ON lists.id = cards.list_id
+    WHERE lists.board_id = ?
+    ORDER BY cards.list_id, cards.position, cards.id
+  `).all(req.board.id));
+});
+
+const cardPath = '/:id/lists/:listId/cards';
+
+router.post(cardPath, validateTitle, (req, res) => {
+  const db = req.app.locals.db;
+  const card = db.prepare(`
+    INSERT INTO cards (list_id, title, position)
+    SELECT lists.id, ?, COALESCE(MAX(cards.position), -1) + 1
+    FROM lists LEFT JOIN cards ON lists.id = cards.list_id
+    WHERE lists.board_id = ? AND lists.id = ?
+    GROUP BY lists.id
+    RETURNING id, list_id, title
+  `).get(req.title, req.board.id, req.params.listId);
+  if (!card) return res.status(404).json({ error: 'List unavailable.' });
+  res.status(201).json(card);
+});
+
+const cardFilter = `WHERE id = ? AND list_id = ?
+  AND list_id IN (SELECT id FROM lists WHERE board_id = ?)`;
+
+router.patch(cardPath + '/:cardId', validateTitle, (req, res) => {
+  const db = req.app.locals.db;
+  const card = db.prepare(`
+    UPDATE cards SET title = ? ${cardFilter} RETURNING id, list_id, title
+  `).get(req.title, req.params.cardId, req.params.listId, req.board.id);
+  if (!card) return res.status(404).json({ error: 'Card unavailable.' });
+  res.json(card);
+});
+
+router.delete(cardPath + '/:cardId', (req, res) => {
+  const db = req.app.locals.db;
+  const result = db.prepare('DELETE FROM cards ' + cardFilter)
+    .run(req.params.cardId, req.params.listId, req.board.id);
+  if (!result.changes) return res.status(404).json({ error: 'Card unavailable.' });
+  res.sendStatus(204);
+});
+
 module.exports = router;
