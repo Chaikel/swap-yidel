@@ -51,6 +51,8 @@ function connectLive() {
   socket.onmessage = event => {
     if (socket !== liveSocket) return;
     const change = JSON.parse(event.data);
+    refreshAlerts();
+    if (change.type === 'notifications') return;
     if (change.type === 'ready') {
       connectionId = change.id;
       retryDelay = 1000;

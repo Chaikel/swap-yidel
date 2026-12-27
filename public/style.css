@@ -383,3 +383,69 @@ dialog input:disabled, dialog textarea:disabled { color: inherit; opacity: 1; }
 .columns .stack [data-card]:hover { box-shadow: 0 3px 10px #17264118, 0 0 0 1px #7388a3; }
 .boards .columns .rename, .boards .columns .delete { color: #53637a; font-size: 13px; }
 #notice:not(:empty) { padding: 24px 0; color: #56647a; }
+
+#bell {
+  display: grid;
+  place-items: center;
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  margin: 0;
+  padding: 0;
+  color: #fff;
+  background: transparent;
+}
+#bell:hover, #bell:focus-visible { background: #ffffff1f; }
+#unread {
+  position: absolute;
+  right: -3px;
+  top: -2px;
+  border-radius: 12px;
+  padding: 2px 5px;
+  min-width: 19px;
+  background: #f1c37d;
+  color: #101b30;
+  font: bold 12px/1.25 system-ui;
+}
+#alerts {
+  inset: 68px 5vw auto auto;
+  width: min(420px, 90vw);
+  max-height: min(560px, 78dvh);
+  margin: 0;
+  padding: 0;
+  border: 1px solid #d5dce6;
+  border-radius: 14px;
+  box-shadow: 0 14px 46px #10204333;
+  color: #16243a;
+  overscroll-behavior: contain;
+}
+.alerts-top {
+  display: flex;
+  position: sticky;
+  top: 0;
+  background: white;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e3e7ed;
+}
+.alerts-top h2 { font-size: 19px; margin-right: auto; }
+#alerts button { width: auto; margin: 0; background: transparent; color: #375b87; border: none; padding: 6px 0; font-size: 13px; }
+#alerts button:hover, #alerts a:hover { text-decoration: underline; }
+#alerts .alerts-top button:last-child { font-size: 22px; padding: 0 5px; }
+#alert-list { list-style: none; margin: 0; padding: 0; }
+#alert-list li { padding: 14px 18px; border-bottom: 1px solid #e3e7ed; }
+#alert-list a { display: block; text-decoration: none; overflow-wrap: anywhere; font-size: 15px; }
+#alert-list time { font-size: 12px; color: #57657b; margin-right: 12px; }
+.new-alert { background: #fffaee; box-shadow: inset 4px 0 #d49d42; }
+#alert-message:not(:empty) { padding: 14px 18px; }
+#alert-message { margin: 0; }
+@media (max-width: 480px) {
+  header { gap: 6px; padding-inline: 12px; }
+  header #identity { display: none; }
+  #live-state { max-width: 58px; }
+  .alerts-top { padding: 12px; gap: 4px; }
+}

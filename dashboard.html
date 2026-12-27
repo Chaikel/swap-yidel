@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/style.css">
   <script defer src="/dashboard.js"></script>
   <script defer src="/comments.js"></script>
+  <script defer src="/notifications.js"></script>
   <script defer src="/live.js"></script>
 </head>
 <body>
@@ -18,8 +19,23 @@
     </a>
     <span id="live-state" aria-live="polite">Connecting</span>
     <span id="identity"></span>
+    <button id="bell" popovertarget="alerts" aria-label="Notifications">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7ZM10 20q2 3 4 0M12 2v1"/>
+      </svg>
+      <span id="unread" hidden></span>
+    </button>
     <form method="post" action="/logout"><button>Log out</button></form>
   </header>
+  <aside id="alerts" popover aria-labelledby="alerts-heading">
+    <div class="alerts-top">
+      <h2 id="alerts-heading">Notifications</h2>
+      <button id="read-all">Mark all as read</button>
+      <button popovertarget="alerts" popovertargetaction="hide" aria-label="Close notifications">×</button>
+    </div>
+    <p id="alert-message" aria-live="polite"></p>
+    <ol id="alert-list"></ol>
+  </aside>
   <main class="boards">
     <a id="back" href="/dashboard" hidden>← My boards</a>
     <div class="toolbar">

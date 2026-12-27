@@ -50,3 +50,56 @@ test('live invitations, board changes, comments, reconnect and revocation', asyn
   await editor.close();
   await owner.close();
 });
+
+test('live bell tracks invites, assignments and comments across tabs and refreshes', async ({ browser, baseURL }) => {
+  const owner = await browser.newPage({ baseURL });
+  const context = await browser.newContext({ baseURL, viewport: { width: 360, height: 740 } });
+  const member = await context.newPage();
+  for (const page of [owner, member]) {
+    const email = page === owner ? 'sender@example.org' : 'recipient@example.org';
+    const data = { email, password: 'sample test password' };
+    await page.request.post('/api/register', { data });
+    await page.request.post('/api/login', { data });
+    await page.goto('/dashboard');
+    await expect(page.locator('#live-state')).toHaveText('Live');
+  }
+  const post = async (path, data) => (await owner.request.post(path, { data })).json();
+  const board = await post('/api/boards', { title: 'Announcements' });
+  const api = '/api/boards/' + board.id;
+  const badge = member.locator('#unread');
+  const bell = member.locator('#bell');
+  await post(api + '/members', { email: 'recipient@example.org', role: 'viewer' });
+  await expect(badge).toHaveText('1');
+  await expect(badge).toBeVisible();
+  await bell.click();
+  await expect(member.locator('#alerts')).toBeInViewport({ ratio: 1 });
+  await member.getByRole('link', { name: /invited you/ }).click();
+  await member.getByText('Accept', { exact: true }).click();
+  await expect(member.getByRole('link', { name: 'Announcements' })).toBeVisible();
+  await expect(badge).toBeHidden();
+  const otherTab = await member.context().newPage();
+  await otherTab.goto('/dashboard');
+  await expect(otherTab.locator('#live-state')).toHaveText('Live');
+  const user = await (await member.request.get('/api/me')).json();
+  const list = await post(api + '/lists', { title: 'Today' });
+  const card = await post(api + '/lists/' + list.id + '/cards', { title: 'Read', assignees: [user.id] });
+  await expect(badge).toHaveText('1');
+  await post(api + '/cards/' + card.id + '/comments', { body: 'Welcome!' });
+  await expect(badge).toHaveText('2');
+  await expect(owner.locator('#unread')).toBeHidden();
+  await member.reload();
+  await expect(badge).toHaveText('2');
+  await bell.click();
+  await expect(badge).toHaveText('2');
+  await member.getByRole('link', { name: /commented on/ }).click();
+  await expect(member.locator('#thread p')).toHaveText('Welcome!');
+  await expect(otherTab.locator('#unread')).toHaveText('1');
+  await otherTab.locator('#bell').click();
+  await otherTab.getByText('Mark all as read').click();
+  await expect(badge).toBeHidden();
+  await member.reload();
+  await expect(bell).toHaveAccessibleName('Notifications, 0 unread');
+  await otherTab.close();
+  await context.close();
+  await owner.close();
+});
