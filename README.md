@@ -159,6 +159,21 @@ No recovery emails, external services, or account costs are required.
 
 Tack follows your device’s light or dark appearance initially. Use the moon/sun switch in the header or on the sign-in page to choose a theme; your preference stays on that browser and synchronizes across tabs.
 
+## Recurring cards
+
+Open a card and set **Repeat** to every day, every week on a weekday, or every month
+on a date. Months without that date use their last day. When the day starts, the
+same card comes back to the end of its **Return to list**, from the archive or any
+other list. Its checklist is unticked and its due date, if it has one, becomes that
+day. Comments, files, labels and assignees stay.
+
+- Archiving does not stop a repeat. Set Repeat to Never or delete the card.
+- The day follows the time zone of the person who last chose the schedule.
+- Tack checks at startup and every minute. If it was off, a card returns once at the
+  next start, however many days it missed.
+- If the return list is deleted, the card returns in whichever list it is in.
+- Duplicating a card or board does not copy the repeat.
+
 ## Task workspace
 
 - Use **My tasks** to see active cards assigned to your account across boards.

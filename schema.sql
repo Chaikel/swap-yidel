@@ -258,3 +258,19 @@ BEGIN
   DELETE FROM chat_mentions WHERE recipient = OLD.user_id
     AND message_id IN (SELECT id FROM chat_messages WHERE board_id = OLD.board_id);
 END;
+
+-- Recurring cards. next_date is a calendar day in time_zone. If the return list
+-- is deleted, the card comes back in whichever list it is in.
+CREATE TABLE IF NOT EXISTS card_repeats (
+  card_id INTEGER PRIMARY KEY REFERENCES cards(id) ON DELETE CASCADE,
+  frequency TEXT NOT NULL CHECK(frequency IN ('daily','weekly','monthly')),
+  day INTEGER,
+  list_id INTEGER REFERENCES lists(id) ON DELETE SET NULL,
+  time_zone TEXT NOT NULL,
+  next_date TEXT NOT NULL,
+  CHECK(CASE frequency WHEN 'daily' THEN day IS NULL
+    WHEN 'weekly' THEN day IS NOT NULL AND day BETWEEN 0 AND 6
+    ELSE day IS NOT NULL AND day BETWEEN 1 AND 31 END)
+) STRICT;
+CREATE INDEX IF NOT EXISTS repeats_by_date ON card_repeats(next_date);
+CREATE INDEX IF NOT EXISTS repeats_by_list ON card_repeats(list_id);
