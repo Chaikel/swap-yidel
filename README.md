@@ -41,6 +41,25 @@ Passwords are hashed with bcrypt. Sessions expire after seven days or when you l
 This lab runs on localhost. Before a public deployment, configure HTTPS and secure cookies,
 add rate limiting to account endpoints and review duplicate email responses.
 
+## AI assistant
+
+Select **Ask AI** on My boards or inside a board and type something like "plan a
+birthday party". The assistant creates the board, lists and cards and links to them.
+
+To turn it on, copy `.env.example` to `.env`, add your key from the
+[Claude Console](https://platform.claude.com/) as `ANTHROPIC_API_KEY` and restart
+Tack. Git ignores `.env`. Only the server reads the key. Without one, the panel
+says AI is not set up and everything else works.
+
+- It uses the Vercel AI SDK and five tools in `ai-tools.js`: list boards, read a
+  board, and create a board, list or card. It cannot edit, delete or share.
+- Tools act as the signed-in user and check the session and board role on every
+  call. The model has no database access.
+- Each message can create up to 1 board, 10 lists and 60 cards. Each person can
+  send 10 messages every 10 minutes.
+- The conversation stays in the browser tab until you close it, start a new chat
+  or log out. Messages and the boards it reads are sent to Anthropic.
+
 ## Sharing a board
 
 Open a board you own and select Share. Enter the email of a registered Tack user
