@@ -6,6 +6,7 @@
   <title>My boards · Tack</title>
   <link rel="stylesheet" href="/style.css">
   <script defer src="/dashboard.js"></script>
+  <script defer src="/comments.js"></script>
 </head>
 <body>
   <header>
@@ -70,6 +71,7 @@
         <footer>
           <p role="alert" class="error"></p>
           <button type="button" id="cancel">Cancel</button>
+          <button type="button" id="open-comments" hidden>Comments</button>
           <button id="save"></button>
         </footer>
       </form>
@@ -90,6 +92,24 @@
           <div id="members"></div>
         </div>
         <footer><button type="button" id="close-share">Done</button></footer>
+      </form>
+    </dialog>
+    <dialog id="discussion" aria-labelledby="discussion-title">
+      <form>
+        <h2 id="discussion-title">Comments</h2>
+        <div class="editor-body">
+          <strong id="topic"></strong>
+          <ol id="thread"></ol>
+          <p id="comment-status" role="status"></p>
+          <div id="composer">
+            <label for="message">Add a comment</label>
+            <textarea id="message" rows="3" maxlength="2000" required></textarea>
+          </div>
+        </div>
+        <footer>
+          <button type="button" id="close-comments">Back to card</button>
+          <button id="post-comment">Post</button>
+        </footer>
       </form>
     </dialog>
   </main>

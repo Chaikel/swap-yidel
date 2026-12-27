@@ -57,6 +57,7 @@ function edit(action, item, listId) {
   const type = listId ? 'card' : kind;
   operation = action;
   target = item;
+  find('#open-comments').hidden = !listId || action !== 'Edit';
   const deleting = action === 'Delete';
   find('#action').textContent = action + ' ' + type;
   find('#field-name').textContent = listId ? 'Card title' : insideBoard ? 'List name' : 'Board name';
@@ -268,6 +269,7 @@ window.addEventListener('pagehide', () => {
   dialog.close();
   membersById.clear();
   find('#people').replaceChildren();
+  find('#discussion').close();
   find('#sharing').close();
   find('#requests').replaceChildren();
   find('#members').replaceChildren();

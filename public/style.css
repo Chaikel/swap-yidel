@@ -281,3 +281,22 @@ dialog input:disabled, dialog textarea:disabled { color: inherit; opacity: 1; }
 #people input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: #176449; }
 #people small { margin: 0 0 0 auto; text-transform: capitalize; color: #42614f; }
 .assigned { display: block; margin-top: 10px; font: 600 13px/1.5 system-ui; color: #285942; }
+
+#open-comments, #close-comments {
+  background: transparent;
+  border-color: #527769;
+  color: #193d35;
+  padding-inline: 10px;
+}
+#topic, #thread { overflow-wrap: anywhere; }
+#thread { list-style: none; padding: 0; }
+#thread li { border-top: 1px solid #193d3533; padding: 14px 0; }
+#thread time { display: block; font-size: 13px; color: #52665e; }
+#thread p { margin: 8px 0; white-space: pre-wrap; }
+#thread button { color: #922f1e; background: transparent; padding: 5px 0; border: none; font-size: 14px; }
+#comment-status { min-height: 0; }
+#message { width: 100%; padding: 10px; resize: vertical; font: inherit; border-radius: 6px; }
+@media (max-width: 400px) {
+  .boards dialog footer { gap: 6px; padding-inline: 10px; }
+  .boards dialog footer button { padding-inline: 8px; }
+}

@@ -38,6 +38,7 @@ router.param('id', (req, res, next, id) => {
 });
 
 teamRoutes(router);
+require('./comments').commentRoutes(router);
 
 router.get('/:id', (req, res) => res.json(req.board));
 
