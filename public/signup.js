@@ -1,14 +1,27 @@
 const form = document.querySelector('form');
 const button = form.querySelector('button');
 const message = form.querySelector('[role=status]');
+const signingIn = location.pathname === '/login';
+if (signingIn) {
+  document.title = 'Sign in · Tack';
+  form.querySelector('h2').textContent = 'Welcome back';
+  button.textContent = 'Sign in';
+  form.elements.password.autocomplete = 'current-password';
+  form.elements.password.removeAttribute('minlength');
+  document.querySelector('#hint').hidden = true;
+  const link = document.querySelector('#switch a');
+  link.href = '/';
+  link.textContent = 'Create an account';
+  document.querySelector('#switch').replaceChildren('New to Tack? ', link);
+}
 
 form.addEventListener('submit', async event => {
   event.preventDefault();
   button.disabled = true;
   message.className = '';
-  message.textContent = 'Creating your account…';
+  message.textContent = signingIn ? 'Signing in…' : 'Creating your account…';
   try {
-    const response = await fetch('/api/register', {
+    const response = await fetch(signingIn ? '/api/login' : '/api/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -22,8 +35,9 @@ form.addEventListener('submit', async event => {
       message.textContent = result.error;
       return;
     }
+    if (signingIn) return location.replace('/dashboard');
     form.reset();
-    message.textContent = 'Account created. Sign-in is coming next.';
+    message.textContent = 'Account created. You can now sign in.';
   } catch {
     message.className = 'error';
     message.textContent = 'Could not reach Tack. Please try again.';
