@@ -3,7 +3,7 @@ const router = require('express').Router();
 function validateTitle(req, res, next) {
   const title = req.body?.title;
   if (typeof title !== 'string' || !title.trim() || title.trim().length > 80 || title.includes('\0')) {
-    return res.status(400).json({ error: 'Enter a board name between 1 and 80 characters.' });
+    return res.status(400).json({ error: 'Enter a name between 1 and 80 characters.' });
   }
   req.title = title.trim();
   next();
@@ -41,6 +41,40 @@ router.patch('/:id', validateTitle, (req, res) => {
 router.delete('/:id', (req, res) => {
   req.app.locals.db.prepare('DELETE FROM boards WHERE id = ? AND owner_id = ?')
     .run(req.board.id, req.user.id);
+  res.sendStatus(204);
+});
+
+// The :id parameter above checks board ownership before any list query.
+router.get('/:id/lists', (req, res) => {
+  const db = req.app.locals.db;
+  res.json(db.prepare('SELECT id, title FROM lists WHERE board_id = ? ORDER BY position, id')
+    .all(req.board.id));
+});
+
+router.post('/:id/lists', validateTitle, (req, res) => {
+  const db = req.app.locals.db;
+  const list = db.prepare(`
+    INSERT INTO lists (board_id, title, position)
+    SELECT ?, ?, COALESCE(MAX(position), -1) + 1 FROM lists WHERE board_id = ?
+    RETURNING id, title
+  `).get(req.board.id, req.title, req.board.id);
+  res.status(201).json(list);
+});
+
+router.patch('/:id/lists/:listId', validateTitle, (req, res) => {
+  const db = req.app.locals.db;
+  const list = db.prepare(`
+    UPDATE lists SET title = ? WHERE board_id = ? AND id = ? RETURNING id, title
+  `).get(req.title, req.board.id, req.params.listId);
+  if (!list) return res.status(404).json({ error: 'List unavailable.' });
+  res.json(list);
+});
+
+router.delete('/:id/lists/:listId', (req, res) => {
+  const db = req.app.locals.db;
+  const result = db.prepare('DELETE FROM lists WHERE board_id = ? AND id = ?')
+    .run(req.board.id, req.params.listId);
+  if (!result.changes) return res.status(404).json({ error: 'List unavailable.' });
   res.sendStatus(204);
 });
 
