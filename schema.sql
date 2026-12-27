@@ -90,3 +90,54 @@ CREATE TABLE IF NOT EXISTS comments (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 ) STRICT;
 CREATE INDEX IF NOT EXISTS comments_by_card ON comments(card_id, id);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  recipient INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  actor INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  board_id INTEGER NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+  card_id INTEGER REFERENCES cards(id) ON DELETE CASCADE,
+  comment_id INTEGER REFERENCES comments(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK(kind IN ('invite','assignment','comment')),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  unread INTEGER NOT NULL DEFAULT 1 CHECK(unread IN (0,1))
+) STRICT;
+CREATE INDEX IF NOT EXISTS user_notifications ON notifications(recipient, id);
+
+CREATE TRIGGER IF NOT EXISTS notify_invitee AFTER INSERT ON board_members
+WHEN NEW.accepted = 0
+BEGIN
+  INSERT INTO notifications(recipient, actor, board_id, kind)
+    SELECT NEW.user_id, owner_id, id, 'invite' FROM boards WHERE id = NEW.board_id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS resolve_invitation AFTER UPDATE OF accepted ON board_members
+WHEN NEW.accepted = 1
+BEGIN
+  DELETE FROM notifications WHERE recipient = NEW.user_id AND board_id = NEW.board_id AND kind = 'invite';
+END;
+
+CREATE TRIGGER IF NOT EXISTS remove_member_alerts AFTER DELETE ON board_members
+BEGIN
+  DELETE FROM notifications WHERE recipient = OLD.user_id AND board_id = OLD.board_id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS notify_comment AFTER INSERT ON comments
+BEGIN
+  INSERT INTO notifications(recipient, actor, board_id, card_id, comment_id, kind)
+    SELECT participants.user_id, NEW.author_id, l.board_id, NEW.card_id, NEW.id, 'comment'
+    FROM cards c JOIN lists l ON l.id = c.list_id
+    JOIN (
+      SELECT id AS board_id, owner_id AS user_id FROM boards
+      UNION ALL SELECT board_id, user_id FROM board_members WHERE accepted = 1
+    ) participants ON participants.board_id = l.board_id
+    WHERE c.id = NEW.card_id AND participants.user_id <> NEW.author_id;
+END;
+
+-- Include invitations already pending when notifications were introduced.
+INSERT INTO notifications(recipient, actor, board_id, kind)
+SELECT m.user_id, b.owner_id, m.board_id, 'invite'
+FROM board_members m JOIN boards b ON b.id = m.board_id
+WHERE m.accepted = 0 AND NOT EXISTS (
+  SELECT 1 FROM notifications n WHERE n.recipient = m.user_id AND n.board_id = m.board_id AND n.kind = 'invite'
+);

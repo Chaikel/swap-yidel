@@ -16,8 +16,23 @@ function validAssignees(ids, members) {
   return ids.every(id => allowed.delete(id));
 }
 
-function saveAssignments(db, card, ids) {
+function saveAssignments(db, card, ids, actor) {
   if (ids !== undefined) {
+    const previous = db.prepare('SELECT user_id FROM card_assignments WHERE card_id = ?')
+      .all(card.id).map(row => row.user_id);
+    const notify = db.prepare(`
+      INSERT INTO notifications(recipient, actor, board_id, card_id, kind)
+      SELECT ?, ?, board_id, ?, 'assignment' FROM lists WHERE id = ?
+    `);
+    for (const id of previous) {
+      if (!ids.includes(id)) {
+        db.prepare("DELETE FROM notifications WHERE card_id = ? AND recipient = ? AND kind = 'assignment'")
+          .run(card.id, id);
+      }
+    }
+    for (const id of ids) {
+      if (id !== actor && !previous.includes(id)) notify.run(id, actor, card.id, card.list_id);
+    }
     db.prepare('DELETE FROM card_assignments WHERE card_id = ?').run(card.id);
     const insert = db.prepare('INSERT INTO card_assignments VALUES (?, ?)');
     for (const id of ids) insert.run(card.id, id);

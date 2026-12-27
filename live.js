@@ -70,6 +70,8 @@ function watchChanges(req, res, next) {
     UNION SELECT user_id FROM board_members WHERE board_id = ? AND accepted = 1
   `);
   const previous = board && !second ? audience.all(board, board) : [];
+  const pending = board && !second && req.method === 'DELETE'
+    ? db.prepare('SELECT user_id FROM board_members WHERE board_id = ? AND accepted = 0').all(board) : [];
   const removed = second === 'members' && third
     ? db.prepare('SELECT user_id FROM board_members WHERE board_id = ? AND id = ?').get(board, third)
     : null;
@@ -77,6 +79,7 @@ function watchChanges(req, res, next) {
   res.once('finish', () => {
     if (res.statusCode < 200 || res.statusCode >= 300) return;
     const sender = req.get('X-Tack-Connection');
+    if (pending.length) publish(new Set(pending.map(row => row.user_id)), { type: 'inbox' }, sender);
     const users = new Set([req.user.id]);
     if (board) {
       for (const row of [...previous, ...audience.all(board, board)]) users.add(row.user_id);

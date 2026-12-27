@@ -15,7 +15,7 @@ function validLabels(labels) {
 }
 
 // Save card fields, labels and checklist together so a failed insert leaves the old card intact.
-function saveCard(db, { labels, checklist, assignees }, writeCard) {
+function saveCard(db, { labels, checklist, assignees }, actor, writeCard) {
   db.exec('BEGIN');
   try {
     const card = writeCard();
@@ -25,7 +25,7 @@ function saveCard(db, { labels, checklist, assignees }, writeCard) {
       for (const label of labels) insert.run(card.id, label.name.trim(), label.color);
     }
     if (card) {
-      saveAssignments(db, card, assignees);
+      saveAssignments(db, card, assignees, actor);
       if (checklist !== undefined) replaceChecklist(db, card.id, checklist);
       card.checklist = db.prepare(
         'SELECT title, completed FROM checklist_items WHERE card_id = ? ORDER BY position, id'
