@@ -7,7 +7,7 @@ module.exports = defineConfig({
   use: { baseURL, channel: 'chrome' },
   webServer: {
     command: 'npm start',
-    env: { PORT: '4173' },
+    env: { PORT: '4173', TACK_DB: ':memory:' },
     url: baseURL,
     reuseExistingServer: false,
   },
