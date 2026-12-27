@@ -53,6 +53,14 @@ function attachLive(server, db) {
   };
 }
 
+// The owner and accepted members of a board.
+function boardAudience(db, board) {
+  return new Set(db.prepare(`
+    SELECT owner_id AS user_id FROM boards WHERE id = ?
+    UNION SELECT user_id FROM board_members WHERE board_id = ? AND accepted = 1
+  `).all(board, board).map(row => row.user_id));
+}
+
 // Send only change signals. The browser fetches data through the normal permission checks.
 function watchChanges(req, res, next) {
   const publish = req.app.locals.publish;
@@ -65,11 +73,7 @@ function watchChanges(req, res, next) {
       .get(second, req.user.id)?.board_id
     : Number(first);
   const membership = invitation || second === 'members';
-  const audience = db.prepare(`
-    SELECT owner_id AS user_id FROM boards WHERE id = ?
-    UNION SELECT user_id FROM board_members WHERE board_id = ? AND accepted = 1
-  `);
-  const previous = board && !second ? audience.all(board, board) : [];
+  const previous = board && !second ? boardAudience(db, board) : [];
   const pending = board && !second && req.method === 'DELETE'
     ? db.prepare('SELECT user_id FROM board_members WHERE board_id = ? AND accepted = 0').all(board) : [];
   const removed = second === 'members' && third
@@ -82,7 +86,7 @@ function watchChanges(req, res, next) {
     if (pending.length) publish(new Set(pending.map(row => row.user_id)), { type: 'inbox' }, sender);
     const users = new Set([req.user.id]);
     if (board) {
-      for (const row of [...previous, ...audience.all(board, board)]) users.add(row.user_id);
+      for (const id of [...previous, ...boardAudience(db, board)]) users.add(id);
     }
     if (removed) publish(new Set([removed.user_id]), { type: 'removed', board }, sender);
     if (second === 'members' && req.method === 'POST') {
@@ -96,4 +100,4 @@ function watchChanges(req, res, next) {
   next();
 }
 
-module.exports = { attachLive, watchChanges };
+module.exports = { attachLive, watchChanges, boardAudience };
