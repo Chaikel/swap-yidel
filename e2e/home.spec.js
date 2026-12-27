@@ -47,3 +47,32 @@ test('sign in, revisit the dashboard and log out', async ({ page }) => {
   await page.goto('/dashboard');
   await expect(page).toHaveURL(/\/login$/);
 });
+
+test('create, revisit, rename and delete private boards', async ({ page }) => {
+  const account = { email: 'boards@example.org', password: 'sample test password' };
+  await page.request.post('/api/register', { data: account });
+  await page.request.post('/api/login', { data: account });
+  await page.goto('/dashboard');
+  const click = name => page.getByRole('button', { name, exact: true }).click();
+  for (const name of ['Lab', 'Home']) {
+    await click('+ New board');
+    await page.getByLabel('Board name').fill(name);
+    await click('Create');
+    await expect(page.getByRole('link', { name })).toBeVisible();
+  }
+  await page.reload();
+  await page.getByText('Lab', { exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Lab' })).toBeVisible();
+  await page.getByText('← My boards').click();
+  const lab = page.locator('article').filter({ hasText: 'Lab' });
+  await lab.getByText('Rename').click();
+  await page.getByLabel('Board name').fill('Lab 2');
+  await page.locator('#save').click();
+  await expect(page.getByText('Lab 2')).toBeVisible();
+  await lab.getByText('Delete').click();
+  await click('Cancel');
+  await lab.getByText('Delete').click();
+  await page.locator('#save').click();
+  await expect(lab).toHaveCount(0);
+  await expect(page.getByText('Home', { exact: true })).toBeVisible();
+});

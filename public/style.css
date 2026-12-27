@@ -51,3 +51,24 @@ header button { margin: 0; padding: 8px 16px; }
 .boards { display: block; min-height: auto; padding: 8vh 7vw; }
 .boards h1 { font-size: 44px; }
 .boards h1::after { display: none; }
+
+.toolbar { display: flex; gap: 16px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.boards h1, .boards h2, #warning { overflow-wrap: anywhere; }
+.boards button { width: auto; margin: 0; padding: 10px 16px; }
+#back { display: inline-block; margin-bottom: 30px; }
+#notice { min-height: 0; }
+#grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,290px),1fr)); gap: 24px; margin-top: 36px; }
+article { background: #ffdf80; border-radius: 4px; padding: 24px; box-shadow: 0 4px 0 #193d3520; }
+article:nth-child(3n+2) { background: #b9ddcd; }
+article:nth-child(3n) { background: #ffc5aa; }
+article small { margin: 0; text-transform: uppercase; letter-spacing: .14em; }
+.boards h2 { font-size: 32px; margin: 18px 0 36px; }
+article a { text-decoration: none; }
+article a:hover { text-decoration: underline; }
+.boards article button, #cancel { color: inherit; background: transparent; border: 0; padding: 6px 12px 6px 0; }
+.boards article button:hover, #cancel:hover { text-decoration: underline; }
+dialog { width: min(420px,92%); border: none; border-radius: 8px; color: inherit; background: #fffaf0; padding: 30px; }
+dialog::backdrop { background: #0c2823aa; }
+dialog form { width: 100%; padding: 0; }
+dialog input { margin-top: 6px; }
+#save { float: right; }
