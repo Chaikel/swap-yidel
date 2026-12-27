@@ -37,6 +37,11 @@
           <textarea id="description" maxlength="2000" rows="5" placeholder="Add notes or context…"></textarea>
           <small>Up to 2,000 characters</small>
         </label>
+        <div id="date-field" hidden>
+          <label for="due">Due date (optional)</label>
+          <input type="date" id="due" min="0001-01-01" max="9999-12-31">
+          <button type="button" id="clear-date">Clear date</button>
+        </div>
         <p id="warning"></p>
         <p role="alert" class="error"></p>
         <button type="button" id="cancel">Cancel</button>

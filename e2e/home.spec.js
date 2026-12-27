@@ -214,3 +214,47 @@ test('descriptions survive edits, moving lists and refresh, and can be cleared',
   await expect(right.getByText('Read', { exact: true })).toBeVisible();
   await expect(preview).toHaveCount(0);
 });
+
+test('due dates keep their calendar day across time zones and can be cleared', async ({ browser, baseURL }) => {
+  const data = { email: 'dates@example.org', password: 'sample test password' };
+  const west = await browser.newContext({ baseURL, timezoneId: 'America/Los_Angeles' });
+  const page = await west.newPage();
+  const instant = new Date('2028-03-01T02:00:00Z');
+  await page.clock.setFixedTime(instant);
+  const post = async (path, body) => {
+    const response = await page.request.post(path, { data: body });
+    return response.json();
+  };
+  await post('/api/register', data);
+  await post('/api/login', data);
+  const board = await post('/api/boards', { title: 'Calendar' });
+  await post('/api/boards/' + board.id + '/lists', { title: 'Work' });
+  const path = '/dashboard?board=' + board.id;
+  await page.goto(path);
+  await page.getByText('+ Add card').click();
+  await page.getByLabel('Card title').fill('Submit');
+  await page.locator('#due').fill('2028-02-29');
+  await page.locator('#save').click();
+  await expect(page.locator('time')).toHaveText('Due today · Feb 29, 2028');
+
+  const east = await browser.newContext({ baseURL, timezoneId: 'Asia/Tokyo', storageState: await west.storageState() });
+  await west.close();
+  const tokyo = await east.newPage();
+  await tokyo.clock.setFixedTime(instant);
+  await tokyo.goto(path);
+  const badge = tokyo.locator('time');
+  await expect(badge).toHaveText('Overdue · Feb 29, 2028');
+  await badge.click();
+  await expect(tokyo.locator('#due')).toHaveValue('2028-02-29');
+  await tokyo.locator('#due').fill('2028-03-04');
+  await tokyo.locator('#save').click();
+  await expect(badge).toHaveText('Due soon · Mar 4, 2028');
+  await badge.click();
+  await tokyo.getByText('Clear date').click();
+  await tokyo.locator('#save').click();
+  await expect(tokyo.getByText('Submit', { exact: true })).toBeVisible();
+  await tokyo.reload();
+  await expect(tokyo.getByText('Submit', { exact: true })).toBeVisible();
+  await expect(badge).toHaveCount(0);
+  await east.close();
+});

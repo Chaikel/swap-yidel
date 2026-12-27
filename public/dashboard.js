@@ -5,6 +5,8 @@ const dialog = find('dialog');
 const input = find('dialog input');
 const save = find('#save');
 const description = find('#description');
+const due = find('#due');
+find('#clear-date').onclick = () => { due.value = ''; };
 const notice = find('#notice');
 const selected = new URLSearchParams(location.search).get('board');
 const insideBoard = selected !== null;
@@ -39,6 +41,8 @@ function edit(action, item, listId) {
   find('#action').textContent = action + ' ' + type;
   find('#field-name').textContent = listId ? 'Card title' : insideBoard ? 'List name' : 'Board name';
   input.value = item?.title || '';
+  find('#date-field').hidden = !listId || deleting;
+  due.value = item?.due_date || '';
   description.parentElement.hidden = !listId || deleting;
   description.value = item?.description || '';
   input.disabled = deleting;
@@ -61,7 +65,10 @@ find('dialog form').onsubmit = async event => {
   try {
     const path = cardList ? collection + '/' + cardList + '/cards' : collection;
     const fields = { title: input.value };
-    if (cardList) fields.description = description.value;
+    if (cardList) {
+      fields.description = description.value;
+      fields.due_date = due.value || null;
+    }
     if (operation === 'Create') await api(path, 'POST', fields);
     if (operation === 'Rename' || operation === 'Edit') await api(path + '/' + target.id, 'PATCH', fields);
     if (operation === 'Delete') await api(path + '/' + target.id, 'DELETE');
@@ -87,6 +94,12 @@ function showCards(column, listId, cards) {
       preview.className = 'description-preview';
       preview.textContent = card.description;
       title.append(preview);
+    }
+    if (card.due_date) {
+      const badge = document.createElement('time');
+      badge.dateTime = card.due_date;
+      updateBadge(badge);
+      title.append(badge);
     }
     title.onclick = () => edit('Edit', card, listId);
     const remove = document.createElement('button');
@@ -154,6 +167,7 @@ window.addEventListener('pagehide', () => {
   dialog.close();
   input.value = '';
   description.value = '';
+  due.value = '';
   find('#warning').textContent = '';
   grid.replaceChildren();
   find('#identity').textContent = '';
@@ -239,3 +253,23 @@ function enableMove(row, card) {
     if (adjacent) moveCard(row, adjacent.querySelector('.stack'), null);
   };
 }
+
+// Compare calendar days without daylight saving or UTC shifting the selected date.
+function updateBadge(badge) {
+  const now = new Date();
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const date = new Date(badge.dateTime + 'T00:00:00Z');
+  const days = (date.getTime() - today) / 86400000;
+  const label = date.toLocaleDateString('en-US', {
+    month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+  });
+  const state = days < 0 ? 'Overdue' : days === 0 ? 'Due today' : days <= 3 ? 'Due soon' : 'Due';
+  badge.dataset.state = state;
+  badge.textContent = state + ' · ' + label;
+}
+
+function refreshDates() {
+  grid.querySelectorAll('time').forEach(updateBadge);
+}
+setInterval(refreshDates, 60000);
+document.addEventListener('visibilitychange', refreshDates);
