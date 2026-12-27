@@ -184,3 +184,15 @@ dialog input { margin-top: 6px; }
 [data-color="yellow"] { background: #ffea9e; color: #573800; }
 [data-color="purple"] { background: #e8dafc; color: #52327c; }
 [data-color="orange"] { background: #ffdcb7; color: #783610; }
+
+#checklist { padding: 0; border: 0; margin: 20px 0; min-width: 0; }
+#checklist legend { font-weight: 600; padding: 0; }
+#count { font-size: 13px; margin-left: 8px; }
+#items > div { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+#items input { min-width: 0; padding: 8px; margin: 0; }
+#items input[type=checkbox] { flex: 0 0 20px; height: 20px; accent-color: #176449; cursor: pointer; }
+#items input:checked + input { text-decoration: line-through; color: #53665e; }
+#checklist button { background: transparent; color: inherit; padding: 6px; }
+#checklist #add-item { border: none; text-decoration: underline; }
+.completion { display: block; margin-top: 12px; font: 600 12px/1.5 system-ui; }
+.completion progress { display: block; width: 100%; height: 8px; accent-color: #176449; }

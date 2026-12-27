@@ -294,3 +294,47 @@ test('colored labels survive a move, refresh and selective removal', async ({ pa
   await expect(tags).toHaveText(['Urgent']);
   await expect(tags.first()).toHaveAttribute('data-color', 'red');
 });
+
+test('checklist progress persists through moves, edits and removal', async ({ page }) => {
+  const data = { email: 'items@example.org', password: 'sample test password' };
+  await page.request.post('/api/register', { data });
+  await page.request.post('/api/login', { data });
+  const post = async (path, title) => {
+    const response = await page.request.post(path, { data: { title } });
+    return response.json();
+  };
+  const board = await post('/api/boards', 'Tasks');
+  const path = '/api/boards/' + board.id + '/lists';
+  await post(path, 'First');
+  await post(path, 'Second');
+  await page.goto('/dashboard?board=' + board.id);
+  await page.getByText('+ Add card').first().click();
+  await page.getByLabel('Card title').fill('Essay');
+  for (const name of ['Read', 'Write']) {
+    await page.getByText('+ Add item').click();
+    await page.getByLabel('Checklist item', { exact: true }).last().fill(name);
+  }
+  await page.getByLabel('Complete Read').check();
+  await expect(page.locator('#count')).toHaveText('1 of 2 done');
+  const save = page.locator('#save');
+  const summary = page.locator('.completion');
+  await save.click();
+  await expect(summary).toHaveText('1 of 2 done');
+  await summary.dragTo(page.getByText('+ Add card').last());
+  await expect(page.locator('article').last().locator('.completion')).toBeVisible();
+  await page.reload();
+  await summary.click();
+  await expect(page.getByLabel('Complete Read')).toBeChecked();
+  await page.getByLabel('Remove Read').click();
+  await page.getByLabel('Checklist item', { exact: true }).fill('Publish');
+  await page.getByLabel('Complete Publish').check();
+  await save.click();
+  await expect(summary).toHaveText('1 of 1 done');
+  await page.reload();
+  await summary.click();
+  await expect(page.getByLabel('Complete Publish')).toBeChecked();
+  await page.getByLabel('Remove Publish').click();
+  await save.click();
+  await expect(page.getByText('Essay', { exact: true })).toBeVisible();
+  await expect(summary).toHaveCount(0);
+});
