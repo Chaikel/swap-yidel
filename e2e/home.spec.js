@@ -258,3 +258,39 @@ test('due dates keep their calendar day across time zones and can be cleared', a
   await expect(badge).toHaveCount(0);
   await east.close();
 });
+
+test('colored labels survive a move, refresh and selective removal', async ({ page }) => {
+  const data = { email: 'labels@example.org', password: 'sample test password' };
+  await page.request.post('/api/register', { data });
+  await page.request.post('/api/login', { data });
+  const post = async (path, title) => {
+    const response = await page.request.post(path, { data: { title } });
+    return response.json();
+  };
+  const board = await post('/api/boards', 'Labels');
+  const path = '/api/boards/' + board.id + '/lists';
+  await post(path, 'First');
+  await post(path, 'Next');
+  await page.goto('/dashboard?board=' + board.id);
+  await page.getByText('+ Add card').first().click();
+  await page.getByLabel('Card title').fill('Report');
+  for (const [name, color] of [['Lab', 'blue'], ['Urgent', 'red']]) {
+    await page.getByText('+ Add label').click();
+    await page.getByLabel('Label name').last().fill(name);
+    await page.getByLabel('Label color').last().selectOption(color);
+  }
+  await page.locator('#save').click();
+  const tags = page.locator('.tags span');
+  await expect(tags).toHaveText(['Lab', 'Urgent']);
+  await tags.first().dragTo(page.getByText('+ Add card').last());
+  await expect(page.locator('article').last().locator('.tags span')).toHaveCount(2);
+  await page.reload();
+  await expect(tags.first()).toHaveAttribute('data-color', 'blue');
+  await tags.first().click();
+  await page.getByLabel('Remove label').first().click();
+  await page.locator('#save').click();
+  await expect(tags).toHaveText(['Urgent']);
+  await page.reload();
+  await expect(tags).toHaveText(['Urgent']);
+  await expect(tags.first()).toHaveAttribute('data-color', 'red');
+});

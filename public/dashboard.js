@@ -43,6 +43,10 @@ function edit(action, item, listId) {
   input.value = item?.title || '';
   find('#date-field').hidden = !listId || deleting;
   due.value = item?.due_date || '';
+  find('#labels').hidden = !listId || deleting;
+  labelRows.replaceChildren();
+  addLabel.disabled = false;
+  if (!deleting) item?.labels?.forEach(addLabelRow);
   description.parentElement.hidden = !listId || deleting;
   description.value = item?.description || '';
   input.disabled = deleting;
@@ -68,6 +72,10 @@ find('dialog form').onsubmit = async event => {
     if (cardList) {
       fields.description = description.value;
       fields.due_date = due.value || null;
+      fields.labels = [...labelRows.children].map(row => ({
+        name: row.querySelector('input').value.trim(),
+        color: row.querySelector('select').value,
+      }));
     }
     if (operation === 'Create') await api(path, 'POST', fields);
     if (operation === 'Rename' || operation === 'Edit') await api(path + '/' + target.id, 'PATCH', fields);
@@ -100,6 +108,17 @@ function showCards(column, listId, cards) {
       badge.dateTime = card.due_date;
       updateBadge(badge);
       title.append(badge);
+    }
+    if (card.labels.length) {
+      const tags = document.createElement('span');
+      tags.className = 'tags';
+      for (const label of card.labels) {
+        const tag = document.createElement('span');
+        tag.textContent = label.name;
+        tag.dataset.color = label.color;
+        tags.append(tag);
+      }
+      title.append(tags);
     }
     title.onclick = () => edit('Edit', card, listId);
     const remove = document.createElement('button');
@@ -168,6 +187,7 @@ window.addEventListener('pagehide', () => {
   input.value = '';
   description.value = '';
   due.value = '';
+  labelRows.replaceChildren();
   find('#warning').textContent = '';
   grid.replaceChildren();
   find('#identity').textContent = '';
@@ -273,3 +293,39 @@ function refreshDates() {
 }
 setInterval(refreshDates, 60000);
 document.addEventListener('visibilitychange', refreshDates);
+
+const labelRows = find('#label-rows');
+const addLabel = find('#add-label');
+const colors = ['green', 'blue', 'red', 'yellow', 'purple', 'orange'];
+
+function addLabelRow(label) {
+  const row = document.createElement('div');
+  const name = document.createElement('input');
+  name.setAttribute('aria-label', 'Label name');
+  name.placeholder = 'Label name';
+  name.maxLength = 32;
+  name.required = true;
+  name.value = label?.name || '';
+
+  const color = document.createElement('select');
+  color.setAttribute('aria-label', 'Label color');
+  for (const value of colors) color.add(new Option(value, value));
+  color.value = label?.color || colors[labelRows.children.length % colors.length];
+  color.onchange = () => { color.dataset.color = color.value; };
+  color.onchange();
+
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.textContent = '×';
+  remove.setAttribute('aria-label', 'Remove label');
+  remove.onclick = () => {
+    row.remove();
+    addLabel.disabled = false;
+    addLabel.focus();
+  };
+  row.append(name, color, remove);
+  labelRows.append(row);
+  addLabel.disabled = labelRows.children.length >= 8;
+  if (!label) name.focus();
+}
+addLabel.onclick = () => addLabelRow();
