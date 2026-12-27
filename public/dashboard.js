@@ -17,7 +17,7 @@ async function api(path, method = 'GET', title) {
   const response = await fetch('/api/' + path, {
     method,
     headers: { 'Content-Type': 'application/json' },
-    body: title === undefined ? undefined : JSON.stringify({ title }),
+    body: title === undefined ? undefined : JSON.stringify(typeof title === 'string' ? { title } : title),
   });
   if (response.status === 401) {
     location.replace('/login');
@@ -72,6 +72,7 @@ find('dialog form').onsubmit = async event => {
 function showCards(column, listId, cards) {
   const stack = document.createElement('div');
   stack.className = 'stack';
+  enableDrop(column, stack, listId);
   for (const card of cards) {
     const row = document.createElement('div');
     const title = document.createElement('button');
@@ -84,6 +85,7 @@ function showCards(column, listId, cards) {
     remove.title = 'Delete card';
     remove.onclick = () => edit('Delete', card, listId);
     row.append(title, remove);
+    enableMove(row, card);
     stack.append(row);
   }
   const add = document.createElement('button');
@@ -147,3 +149,82 @@ window.addEventListener('pagehide', () => {
   find('h1').textContent = 'My boards';
   create.disabled = true;
 });
+
+let dragging;
+const marker = document.createElement('div');
+marker.className = 'drop-marker';
+
+function finishDrag() {
+  marker.remove();
+  dragging?.classList.remove('dragging');
+  dragging = null;
+}
+
+async function moveCard(row, stack, before) {
+  const id = row.dataset.card;
+  const source = row.parentElement.dataset.list;
+  const destination = Number(stack.dataset.list);
+  const path = collection + '/' + source + '/cards/' + id + '/move';
+  grid.inert = true;
+  try {
+    await api(path, 'POST', { destination, before: before ? Number(before.dataset.card) : null });
+    await load();
+  } catch (error) {
+    notice.textContent = error.message;
+  } finally {
+    grid.inert = false;
+    grid.querySelector('[data-card="' + id + '"] button')?.focus();
+  }
+}
+
+function enableDrop(column, stack, listId) {
+  stack.dataset.list = listId;
+  column.ondragover = event => {
+    if (!dragging) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    const before = [...stack.querySelectorAll('[data-card]')].find(row => {
+      const box = row.getBoundingClientRect();
+      return row !== dragging && event.clientY < box.top + box.height / 2;
+    });
+    stack.insertBefore(marker, before || null);
+  };
+  column.ondrop = event => {
+    if (!dragging || marker.parentElement !== stack) return;
+    event.preventDefault();
+    const row = dragging;
+    const before = marker.nextElementSibling;
+    finishDrag();
+    moveCard(row, stack, before);
+  };
+}
+
+function enableMove(row, card) {
+  row.dataset.card = card.id;
+  row.draggable = true;
+  row.ondragstart = event => {
+    dragging = row;
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', String(card.id));
+    row.classList.add('dragging');
+  };
+  row.ondragend = finishDrag;
+  const title = row.firstElementChild;
+  title.title = 'Click to edit. Drag or use Alt + arrow keys to move.';
+  title.setAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight');
+  title.onkeydown = event => {
+    if (!event.altKey || !event.key.startsWith('Arrow')) return;
+    event.preventDefault();
+    const stack = row.parentElement;
+    if (event.key === 'ArrowUp' && row.previousElementSibling) {
+      moveCard(row, stack, row.previousElementSibling);
+    }
+    if (event.key === 'ArrowDown' && row.nextElementSibling) {
+      moveCard(row, stack, row.nextElementSibling.nextElementSibling);
+    }
+    const column = stack.parentElement;
+    const adjacent = event.key === 'ArrowLeft' ? column.previousElementSibling
+      : event.key === 'ArrowRight' ? column.nextElementSibling : null;
+    if (adjacent) moveCard(row, adjacent.querySelector('.stack'), null);
+  };
+}

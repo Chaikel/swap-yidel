@@ -142,3 +142,35 @@ test('create, edit and delete cards without disturbing neighboring cards', async
   await page.locator('#save').click();
   await expect(today.locator('.stack button:first-child')).toHaveText(['Write report']);
 });
+
+test('drag cards within a list and into an empty list, then reload', async ({ page }) => {
+  const data = { email: 'moves@example.org', password: 'sample test password' };
+  await page.request.post('/api/register', { data });
+  await page.request.post('/api/login', { data });
+  const post = async (path, title) => {
+    const response = await page.request.post(path, { data: { title } });
+    return response.json();
+  };
+  const board = await post('/api/boards', 'Moving');
+  const path = '/api/boards/' + board.id + '/lists';
+  const first = await post(path, 'Now');
+  await post(path, 'Next');
+  for (const name of ['Alpha', 'Beta', 'Gamma']) {
+    await post(path + '/' + first.id + '/cards', name);
+  }
+  await page.goto('/dashboard?board=' + board.id);
+  const left = page.locator('article').first();
+  const right = page.locator('article').last();
+  const titles = column => column.locator('.stack button:first-child');
+  await left.getByText('Gamma').dragTo(left.getByText('Alpha'), { targetPosition: { x: 15, y: 5 } });
+  await expect(titles(left)).toHaveText(['Gamma', 'Alpha', 'Beta']);
+  await left.getByText('Alpha').dragTo(right.getByText('+ Add card'));
+  await expect(titles(right)).toHaveText(['Alpha']);
+  await page.reload();
+  await expect(titles(left)).toHaveText(['Gamma', 'Beta']);
+  await expect(titles(right)).toHaveText(['Alpha']);
+  await right.getByText('Alpha').press('Alt+ArrowLeft');
+  await expect(titles(left)).toHaveText(['Gamma', 'Beta', 'Alpha']);
+  await left.getByText('Alpha').press('Alt+ArrowUp');
+  await expect(titles(left)).toHaveText(['Gamma', 'Alpha', 'Beta']);
+});
