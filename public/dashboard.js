@@ -4,6 +4,7 @@ const create = find('#create');
 const dialog = find('dialog');
 const input = find('dialog input');
 const save = find('#save');
+const description = find('#description');
 const notice = find('#notice');
 const selected = new URLSearchParams(location.search).get('board');
 const insideBoard = selected !== null;
@@ -38,6 +39,8 @@ function edit(action, item, listId) {
   find('#action').textContent = action + ' ' + type;
   find('#field-name').textContent = listId ? 'Card title' : insideBoard ? 'List name' : 'Board name';
   input.value = item?.title || '';
+  description.parentElement.hidden = !listId || deleting;
+  description.value = item?.description || '';
   input.disabled = deleting;
   input.parentElement.hidden = deleting;
   const contents = listId ? '' : insideBoard ? ' and all its cards' : ' and all its lists and cards';
@@ -57,8 +60,10 @@ find('dialog form').onsubmit = async event => {
   save.disabled = find('#cancel').disabled = true;
   try {
     const path = cardList ? collection + '/' + cardList + '/cards' : collection;
-    if (operation === 'Create') await api(path, 'POST', input.value);
-    if (operation === 'Rename' || operation === 'Edit') await api(path + '/' + target.id, 'PATCH', input.value);
+    const fields = { title: input.value };
+    if (cardList) fields.description = description.value;
+    if (operation === 'Create') await api(path, 'POST', fields);
+    if (operation === 'Rename' || operation === 'Edit') await api(path + '/' + target.id, 'PATCH', fields);
     if (operation === 'Delete') await api(path + '/' + target.id, 'DELETE');
     dialog.close();
     await load();
@@ -77,7 +82,12 @@ function showCards(column, listId, cards) {
     const row = document.createElement('div');
     const title = document.createElement('button');
     title.textContent = card.title;
-    title.title = 'Edit card';
+    if (card.description.trim()) {
+      const preview = document.createElement('span');
+      preview.className = 'description-preview';
+      preview.textContent = card.description;
+      title.append(preview);
+    }
     title.onclick = () => edit('Edit', card, listId);
     const remove = document.createElement('button');
     remove.textContent = '×';
@@ -143,6 +153,7 @@ window.addEventListener('pageshow', load);
 window.addEventListener('pagehide', () => {
   dialog.close();
   input.value = '';
+  description.value = '';
   find('#warning').textContent = '';
   grid.replaceChildren();
   find('#identity').textContent = '';

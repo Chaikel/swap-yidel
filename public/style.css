@@ -129,3 +129,25 @@ dialog input { margin-top: 6px; }
   background: #176449;
   border-radius: 3px;
 }
+
+#description {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  padding: 12px;
+  margin-top: 6px;
+  border: 1px solid #89968e;
+  border-radius: 6px;
+  font: 400 16px/1.5 system-ui;
+  color: inherit;
+}
+.description-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: pre-wrap;
+  color: #53665e;
+  font: 400 14px/1.5 system-ui;
+  margin-top: 6px;
+}

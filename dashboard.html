@@ -33,6 +33,10 @@
       <form>
         <h2 id="action"></h2>
         <label><span id="field-name">Board name</span><input required maxlength="80" autocomplete="off"></label>
+        <label hidden>Description (optional)
+          <textarea id="description" maxlength="2000" rows="5" placeholder="Add notes or context…"></textarea>
+          <small>Up to 2,000 characters</small>
+        </label>
         <p id="warning"></p>
         <p role="alert" class="error"></p>
         <button type="button" id="cancel">Cancel</button>

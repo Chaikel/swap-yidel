@@ -174,3 +174,43 @@ test('drag cards within a list and into an empty list, then reload', async ({ pa
   await left.getByText('Alpha').press('Alt+ArrowUp');
   await expect(titles(left)).toHaveText(['Gamma', 'Alpha', 'Beta']);
 });
+
+test('descriptions survive edits, moving lists and refresh, and can be cleared', async ({ page }) => {
+  const data = { email: 'notes@example.org', password: 'sample test password' };
+  await page.request.post('/api/register', { data });
+  await page.request.post('/api/login', { data });
+  const post = async (path, title) => {
+    const response = await page.request.post(path, { data: { title } });
+    return response.json();
+  };
+  const board = await post('/api/boards', 'Notes');
+  const path = '/api/boards/' + board.id + '/lists';
+  await post(path, 'First');
+  await post(path, 'Second');
+  await page.goto('/dashboard?board=' + board.id);
+  await page.getByText('+ Add card').first().click();
+  await page.getByLabel('Card title').fill('Read');
+  const field = page.getByLabel(/Description/);
+  const save = page.locator('#save');
+  const preview = page.locator('.description-preview');
+  await field.fill('Chapter 1');
+  await save.click();
+  await expect(preview).toHaveText('Chapter 1');
+  await preview.click();
+  const text = 'Chapter 2\n<b>Take notes</b>';
+  await field.fill(text);
+  await save.click();
+  await expect(preview).toHaveText(text);
+  const right = page.locator('article').last();
+  await preview.dragTo(right.getByText('+ Add card'));
+  await expect(right.locator('.description-preview')).toHaveText(text);
+  await page.reload();
+  await right.locator('.description-preview').click();
+  await expect(field).toHaveValue(text);
+  await field.fill('');
+  await save.click();
+  await expect(right.getByText('Read', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(right.getByText('Read', { exact: true })).toBeVisible();
+  await expect(preview).toHaveCount(0);
+});
