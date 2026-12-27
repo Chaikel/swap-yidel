@@ -527,3 +527,8 @@ dialog footer button { border-radius: 9px; }
 #role:empty { display: none; }
 .columns article:nth-child(3n+2) { border-color: var(--border); border-top-color: #d8ab58; }
 .columns article:nth-child(3n) { border-color: var(--border); border-top-color: #68a889; }
+
+/* Keep the header inside the smallest phone width even while reconnecting. */
+@media (max-width: 420px) {
+  header { gap: 6px; padding-inline: 10px; }
+}
