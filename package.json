@@ -4,12 +4,18 @@
   "description": "A personal Kanban board",
   "main": "server.js",
   "scripts": {
-    "test": "node --test",
-    "start": "node server.js"
+    "test": "npm run test:unit && npm run test:integration && npm run test:e2e",
+    "start": "node server.js",
+    "test:unit": "node --test port.test.js",
+    "test:integration": "node --test server.test.js",
+    "test:e2e": "playwright test"
   },
   "type": "commonjs",
   "dependencies": {
     "express": "^5.3.0"
   },
-  "private": true
+  "private": true,
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
 }

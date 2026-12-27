@@ -8,5 +8,10 @@ Open http://127.0.0.1:3000 to see the starter page. Press Ctrl+C to stop the ser
 
 ## Tests
 
-Run `npm test`. The tests start their own temporary server and check that the
-homepage loads and that the server source stays private.
+Run `npm test` for all three suites. The browser test needs Google Chrome
+installed and port 4173 free. Playwright starts and stops its own server.
+
+- `npm run test:unit` checks how the app reads PORT (default 3000, range 1–65535).
+- `npm run test:integration` checks the homepage and verifies that Express
+  does not serve server.js.
+- `npm run test:e2e` opens and refreshes the homepage in headless Chrome.
