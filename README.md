@@ -119,6 +119,26 @@ In comments, choose a member in the mention selector or type `@email@domain`
 Mentioned members receive their normal comment notification labeled **mentioned
 you**, with its direct link and one unread count rather than duplicate alerts.
 
+## Board chat
+
+Every board has a chat. Open it with **Chat** in the board toolbar; the board
+stays usable beside it. Owners and editors can post up to 2,000 characters and
+delete their own messages. Viewers can read. Enter sends and Shift+Enter starts a
+new line. If a message fails to send, Retry never posts it twice.
+
+- **Typing** shows which owner or editor is writing. It is relayed over the live
+  connection, never stored, and expires after five seconds.
+- **Mentions:** type `@` and choose a member, or type `@email@domain`. Mentioned
+  members get a bell alert that links to the message. Other messages do not ring
+  the bell.
+- **Unread counts** appear on the Chat button and on each board in My boards.
+  Messages count as read when the chat is open, the tab is visible and you have
+  scrolled to the latest message. Your own messages never count, and new members
+  start with the existing history marked as read.
+
+Each person can send 20 messages every 10 seconds. Deleting a board deletes its
+chat, and duplicating a board starts with an empty one.
+
 ## Account settings and recovery
 
 Select the avatar in the dashboard header to change your display name or avatar

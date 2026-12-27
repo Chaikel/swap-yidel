@@ -236,6 +236,7 @@ function tile(item, cards) {
     card.querySelector('small').textContent = item.role === 'owner' ? 'Owner' : item.role;
     const tile = card.querySelector('article');
     tile.dataset.cover = item.id % 5;
+    tile.dataset.board = item.id;
     const cover = document.createElement('div');
     cover.className = 'cover';
     cover.append(card.querySelector('small'));
@@ -303,6 +304,7 @@ async function renderBoard() {
     if (!dialog.open) operation = null;
     if (insideBoard) openLinkedCard(cards);
     taskTools.afterRender();
+    boardChat.afterRender();
   } catch (error) {
     if (error.message === 'Board unavailable.') clearBoard();
     notice.textContent = error.message;
@@ -310,6 +312,7 @@ async function renderBoard() {
 }
 
 window.addEventListener('pagehide', () => {
+  boardChat.reset();
   dialog.close();
   membersById.clear();
   find('#people').replaceChildren();

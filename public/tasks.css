@@ -81,3 +81,6 @@
 #voice-status:empty{display:none}
 #voice-panel small{flex-basis:100%;color:var(--muted)}
 .boards #voice-undo{padding:5px 12px;background:transparent;color:var(--text);border:1px solid var(--border-strong)}
+@media(max-width:640px){#voice-panel:not([hidden]){margin-top:-14px}}
+/* Keep every board action within two rows on phones. */
+@media(max-width:420px){.board-actions{gap:8px 6px}.boards .board-actions button{padding-inline:11px}}
