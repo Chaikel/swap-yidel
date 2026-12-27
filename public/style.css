@@ -72,3 +72,21 @@ dialog::backdrop { background: #0c2823aa; }
 dialog form { width: 100%; padding: 0; }
 dialog input { margin-top: 6px; }
 #save { float: right; }
+
+#grid.columns {
+  display: flex;
+  align-items: flex-start;
+  overflow-x: auto;
+  padding-bottom: 20px;
+  gap: 16px;
+}
+.columns article {
+  flex: 0 0 min(290px, 90%);
+  background: #e2e8df;
+  border-top: 5px solid #38745c;
+  padding: 18px;
+}
+.columns article:nth-child(3n+2) { border-color: #d8a23b; }
+.columns article:nth-child(3n) { border-color: #cf7051; }
+.columns h2 { font: 650 20px/1.3 system-ui; letter-spacing: normal; margin: 0 0 20px; }
+.boards .columns button { font-size: 14px; }
