@@ -178,3 +178,39 @@ test('card changes require the correct owner, board and list', async t => {
   assert.deepEqual(await (await request(1, '1/cards')).json(), [card]);
   assert.deepEqual(await (await request(1, '2/cards')).json(), []);
 });
+
+test('moves preserve order and reject foreign boards, users and stale targets', async t => {
+  const db = require('./database')(':memory:');
+  app.locals.db = db;
+  t.after(() => db.close());
+  const { sessionKey } = require('./auth');
+  for (const id of [1, 2]) {
+    db.prepare('INSERT INTO users VALUES (?, ?, ?)').run(id, id + '@example.org', 'test');
+    const key = sessionKey({ headers: { cookie: 'tack=' + id } });
+    db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(key, id, Date.now() + 60000);
+  }
+  db.exec(`
+    INSERT INTO boards VALUES (1,1,'School'), (2,2,'Home'), (3,1,'Other');
+    INSERT INTO lists VALUES (1,1,'A',0),(2,1,'B',1),(3,2,'C',0),(4,3,'D',0);
+    INSERT INTO cards (id,list_id,title,position) VALUES (1,1,'a',0),(2,1,'b',1),(3,2,'c',0);
+  `);
+  async function move(destination, before, user = 1) {
+    const response = await fetch(url + '/api/boards/1/lists/1/cards/2/move', {
+      method: 'POST', headers: { cookie: 'tack=' + user, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ destination, before }),
+    });
+    return response.status;
+  }
+  const order = () => db.prepare('SELECT id FROM cards ORDER BY list_id, position').all().map(r => r.id);
+  assert.equal(await move(2, null, 2), 404);
+  assert.equal(await move(3, null), 404);
+  assert.equal(await move(4, null), 404);
+  assert.equal(await move(2, 1), 409);
+  assert.equal(await move(2, -1), 400);
+  assert.deepEqual(order(), [1, 2, 3]);
+  assert.equal(await move(1, 1), 204);
+  assert.deepEqual(order(), [2, 1, 3]);
+  assert.equal(await move(2, null), 204);
+  assert.deepEqual(order(), [1, 3, 2]);
+  assert.equal(db.prepare('SELECT position FROM cards WHERE id = 1').get().position, 0);
+});

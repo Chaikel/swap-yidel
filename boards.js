@@ -124,4 +124,42 @@ router.delete(cardPath + '/:cardId', (req, res) => {
   res.sendStatus(204);
 });
 
+router.post(cardPath + '/:cardId/move', (req, res) => {
+  const { destination, before } = req.body || {};
+  const validId = id => Number.isSafeInteger(id) && id > 0;
+  if (!validId(destination) || (before !== null && !validId(before))) {
+    return res.status(400).json({ error: 'Choose a list and a position.' });
+  }
+
+  const db = req.app.locals.db;
+  const source = Number(req.params.listId);
+  const id = Number(req.params.cardId);
+  const ownsList = db.prepare('SELECT id FROM lists WHERE id = ? AND board_id = ?');
+  if (!ownsList.get(source, req.board.id) || !ownsList.get(destination, req.board.id)) {
+    return res.status(404).json({ error: 'List unavailable.' });
+  }
+
+  const ordered = db.prepare('SELECT id FROM cards WHERE list_id = ? ORDER BY position, id');
+  const from = ordered.all(source).map(row => row.id);
+  const oldIndex = from.indexOf(id);
+  if (oldIndex < 0) return res.status(404).json({ error: 'Card unavailable.' });
+  from.splice(oldIndex, 1);
+  const to = source === destination ? from : ordered.all(destination).map(row => row.id);
+  const index = before === null ? to.length : to.indexOf(before);
+  if (index < 0) return res.status(409).json({ error: 'The target card moved. Refresh and retry.' });
+  to.splice(index, 0, id);
+
+  const update = db.prepare('UPDATE cards SET list_id = ?, position = ? WHERE id = ?');
+  db.exec('BEGIN');
+  try {
+    if (source !== destination) from.forEach((card, i) => update.run(source, i, card));
+    to.forEach((card, i) => update.run(destination, i, card));
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+  res.sendStatus(204);
+});
+
 module.exports = router;
