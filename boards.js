@@ -152,6 +152,18 @@ router.patch(cardPath + '/:cardId', validateTitle, validateDetails, validateRepe
   res.json(card);
 });
 
+// Change only the date, so a stale calendar cannot overwrite a newer title or details.
+router.patch(cardPath + '/:cardId/due-date', (req, res) => {
+  const date = req.body?.due_date;
+  if (!validDate(date)) return res.status(400).json({ error: 'Choose a valid calendar date.' });
+  const db = req.app.locals.db;
+  const card = db.prepare(`UPDATE cards SET due_date = ? ${cardFilter} AND ${active('cards')} RETURNING id, title, due_date`)
+    .get(date, req.params.cardId, req.params.listId, req.board.id);
+  if (!card) return res.status(404).json({ error: 'Card unavailable.' });
+  recordActivity(db, req.board.id, req.user.id, 'Changed due date', card.title + ' → ' + date);
+  res.json(card);
+});
+
 router.delete(cardPath + '/:cardId', (req, res) => {
   const db = req.app.locals.db;
   const result = db.prepare('DELETE FROM cards ' + cardFilter + ' RETURNING title')
