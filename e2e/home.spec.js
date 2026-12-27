@@ -8,3 +8,17 @@ test('a visitor can open and refresh the Tack homepage', async ({ page }) => {
   await page.reload();
   await expect(heading).toBeVisible();
 });
+
+test('registers once and reports a duplicate after reload', async ({ page }) => {
+  await page.goto('/');
+  async function submit() {
+    await page.getByLabel('Email').fill('visitor@example.org');
+    await page.getByLabel('Password').fill('only for testing');
+    await page.getByRole('button', { name: 'Create account' }).click();
+  }
+  await submit();
+  await expect(page.getByRole('status')).toContainText('Account created');
+  await page.reload();
+  await submit();
+  await expect(page.getByRole('status')).toContainText('already registered');
+});

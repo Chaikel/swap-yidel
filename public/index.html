@@ -4,11 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tack</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/signup.js"></script>
 </head>
 <body>
   <main>
-    <h1>Tack</h1>
-    <p>Your personal Kanban board. Account setup is coming next.</p>
+    <section>
+      <h1>Tack</h1>
+      <p>One board for each project.<br>One place for all of them.</p>
+      <div class="paper" aria-hidden="true">
+        <b>Saturday</b>
+        <s>Pick up prints</s>
+        <span>Frame the photos</span>
+      </div>
+    </section>
+    <form>
+      <h2>Create your account</h2>
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="email" required maxlength="254">
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="new-password" required minlength="12" aria-describedby="hint">
+      <small id="hint">Use at least 12 characters.</small>
+      <button>Create account</button>
+      <p role="status"></p>
+    </form>
   </main>
 </body>
 </html>
