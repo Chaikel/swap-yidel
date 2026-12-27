@@ -15,7 +15,12 @@ function validateTitle(req, res, next) {
 
 router.get('/', (req, res) => {
   const db = req.app.locals.db;
-  res.json(db.prepare(visibleBoards + ' ORDER BY b.id DESC')
+  res.json(db.prepare(`
+    SELECT v.*,
+      (SELECT count(*) FROM lists WHERE board_id = v.id) AS list_count,
+      (SELECT count(*) FROM cards c JOIN lists l ON c.list_id = l.id WHERE l.board_id = v.id) AS card_count
+    FROM (${visibleBoards}) v ORDER BY v.id DESC
+  `)
     .all({ user: req.user.id }));
 });
 

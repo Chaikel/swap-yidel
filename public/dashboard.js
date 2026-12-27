@@ -204,6 +204,19 @@ function showCards(column, listId, cards) {
   if (!readOnly) column.append(add);
 }
 
+const search = find('#search');
+function filterBoards() {
+  const query = search.value.trim().toLowerCase();
+  let count = 0;
+  for (const board of grid.children) {
+    board.hidden = !board.querySelector('h2').textContent.toLowerCase().includes(query);
+    if (!board.hidden) count++;
+  }
+  find('#board-count').textContent = count + (count === 1 ? ' board' : ' boards');
+  notice.textContent = count ? '' : query ? 'No matching boards.' : 'Create your first board to get started.';
+}
+search.oninput = filterBoards;
+
 function tile(item, cards) {
   const card = find('#tile').content.cloneNode(true);
   const link = card.querySelector('a');
@@ -215,6 +228,17 @@ function tile(item, cards) {
     showCards(card.querySelector("article"), item.id, cards);
   } else {
     card.querySelector('small').textContent = item.role === 'owner' ? 'Owner' : item.role;
+    const tile = card.querySelector('article');
+    tile.dataset.cover = item.id % 5;
+    const cover = document.createElement('div');
+    cover.className = 'cover';
+    cover.append(card.querySelector('small'));
+    tile.prepend(cover);
+    const totals = document.createElement('span');
+    totals.className = 'totals';
+    totals.textContent = item.list_count + (item.list_count === 1 ? ' list' : ' lists') +
+      '  ·  ' + item.card_count + (item.card_count === 1 ? ' card' : ' cards');
+    tile.querySelector('h2').after(totals);
     link.href = '/dashboard?board=' + item.id;
     link.textContent = item.title;
   }
@@ -261,6 +285,11 @@ async function renderBoard() {
     grid.replaceChildren();
     items.forEach(item => tile(item, groups.get(item.id) || []));
     notice.textContent = items.length ? '' : readOnly ? 'No lists yet.' : 'Create your first ' + kind + ' to get started.';
+    if (!insideBoard) {
+      if (operation === 'Create' || operation === 'Rename') search.value = '';
+      find('#finder').hidden = !items.length;
+      filterBoards();
+    }
     create.disabled = false;
     if (insideBoard) grid.scrollLeft = operation === 'Create' && !cardList ? grid.scrollWidth : scroll;
     if (!dialog.open) operation = null;

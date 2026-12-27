@@ -1,6 +1,7 @@
 let connectionId = '';
 let liveSocket;
 let retryTimer;
+let initialLoad;
 let retryDelay = 1000;
 let refreshTimer;
 let pendingRefresh = false;
@@ -56,11 +57,17 @@ function connectLive() {
       liveState.textContent = 'Live';
       liveState.classList.add('connected');
       if (discussion.open) refreshComments();
-      refreshBoard();
+      if (initialLoad) {
+        clearTimeout(initialLoad);
+        initialLoad = null;
+        load();
+      } else {
+        refreshBoard();
+      }
       return;
     }
     if (!insideBoard) {
-      if (['inbox', 'membership', 'board', 'removed'].includes(change.type)) refreshBoard();
+      if (['inbox', 'membership', 'board', 'removed', 'content'].includes(change.type)) refreshBoard();
       return;
     }
     if (String(change.board) !== selected) return;
@@ -90,10 +97,15 @@ function connectLive() {
 }
 
 window.addEventListener('pageshow', () => {
-  load();
+  // Subscribe before rendering so the first interaction isn't interrupted by a second render.
+  initialLoad = setTimeout(() => {
+    initialLoad = null;
+    load();
+  }, 1200);
   connectLive();
 });
 window.addEventListener('pagehide', () => {
+  clearTimeout(initialLoad);
   clearTimeout(retryTimer);
   clearTimeout(refreshTimer);
   const socket = liveSocket;
