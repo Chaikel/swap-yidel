@@ -73,3 +73,36 @@ test('sessions expire, survive a new request and are revoked on logout', async t
   db.exec('UPDATE sessions SET expires_at = 0');
   assert.equal((await me(fresh)).status, 401);
 });
+
+test('boards are private even if another user knows the board ID', async t => {
+  const db = require('./database')(':memory:');
+  app.locals.db = db;
+  t.after(() => db.close());
+  const { sessionKey } = require('./auth');
+  for (const id of [1, 2]) {
+    db.prepare('INSERT INTO users VALUES (?, ?, ?)').run(id, id + '@example.org', 'test');
+    const key = sessionKey({ headers: { cookie: 'tack=' + id } });
+    db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(key, id, Date.now() + 60000);
+  }
+  function request(user, method = 'GET', path = '', title) {
+    return fetch(url + '/api/boards' + path, {
+      method, headers: { cookie: 'tack=' + user, 'Content-Type': 'application/json' },
+      body: title === undefined ? undefined : JSON.stringify({ title, owner_id: 2 }),
+    });
+  }
+  assert.equal((await request(0)).status, 401);
+  for (const name of [' ', 'a'.repeat(81), 123]) {
+    assert.equal((await request(1, 'POST', '', name)).status, 400);
+  }
+  const board = await (await request(1, 'POST', '', ' School ')).json();
+  assert.equal(board.title, 'School');
+  const path = '/' + board.id;
+  assert.deepEqual(await (await request(2)).json(), []);
+  for (const method of ['GET', 'PATCH', 'DELETE']) {
+    assert.equal((await request(2, method, path, method === 'PATCH' ? 'Other' : undefined)).status, 404);
+  }
+  assert.deepEqual(await (await request(1, 'GET', path)).json(), board);
+  assert.equal((await request(1, 'PATCH', path, 'Lab')).status, 200);
+  assert.equal((await request(1, 'DELETE', path)).status, 204);
+  assert.deepEqual(await (await request(1)).json(), []);
+});

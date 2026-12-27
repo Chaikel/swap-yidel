@@ -8,6 +8,7 @@ const app = express();
 app.use(express.json({ limit: '4kb' }));
 app.post('/api/register', register);
 require('./auth').routes(app);
+app.use('/api/boards', require('./auth').requireUser, require('./boards'));
 app.use((err, req, res, next) => {
   const status = err.status === 400 || err.status === 413 ? err.status : 500;
   res.status(status).json({ error: status === 500 ? 'Request failed.' : 'Invalid request.' });
