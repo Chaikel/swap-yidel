@@ -199,7 +199,7 @@ const taskTools = (() => {
     const head=document.createElement('div'); head.className='task-results-heading';
     const heading=document.createElement('h2'); heading.textContent=month.toLocaleDateString(undefined,{month:'long',year:'numeric'});
     const controls=document.createElement('div'); controls.className='task-month-controls';
-    for (const [label,action] of [['Previous month',()=>month=new Date(month.getFullYear(),month.getMonth()-1,1)],['Today',()=>{const n=new Date();month=new Date(n.getFullYear(),n.getMonth(),1)}],['Next month',()=>month=new Date(month.getFullYear(),month.getMonth()+1,1)]]) {
+    for (const [label,action] of [['Previous month',()=>month=new Date(month.getFullYear(),month.getMonth()-1,1)],['Today',()=>{const n=new Date();month=new Date(n.getFullYear(),n.getMonth(),1)}],['Next month',()=>month=new Date(month.getFullYear(),(month.getMonth()+1)%12,1)]]) {
       const button=document.createElement('button');button.type='button';button.textContent=label==='Previous month'?'‹':label==='Next month'?'›':label;button.setAttribute('aria-label',label);button.onclick=()=>{action();renderExplorer()};controls.append(button);
     }
     head.append(heading,controls);pane.append(head);
