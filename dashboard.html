@@ -20,6 +20,8 @@
   <script defer src="/collaboration.js"></script>
   <script defer src="/notifications.js"></script>
   <script defer src="/live.js"></script>
+  <script defer src="/voice-command.js"></script>
+  <script defer src="/voice.js"></script>
 </head>
 <body>
   <header>
@@ -65,10 +67,16 @@
       </div>
       <div class="board-actions">
         <span id="role"></span>
+        <button id="voice" type="button" hidden>Voice</button>
         <button id="share" hidden>Share</button>
         <button id="open-activity" type="button" hidden>Activity</button>
         <button id="create" disabled>+ New board</button>
       </div>
+    </div>
+    <div id="voice-panel" hidden>
+      <p id="voice-status" role="status"></p>
+      <button id="voice-undo" type="button" hidden>Undo</button>
+      <small>Say “add milk to To Do”. Audio may go to Google.</small>
     </div>
     <div id="finder" hidden>
       <span id="board-count"></span>

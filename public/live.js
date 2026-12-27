@@ -20,6 +20,7 @@ function clearBoard() {
   document.title = 'Tack';
   find('#role').textContent = '';
   find('#share').hidden = create.hidden = true;
+  voiceControl.show(false);
   notice.textContent = 'Board unavailable.';
 }
 

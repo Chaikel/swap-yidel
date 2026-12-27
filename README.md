@@ -139,6 +139,18 @@ No recovery emails, external services, or account costs are required.
 
 Tack follows your device’s light or dark appearance initially. Use the moon/sun switch in the header or on the sign-in page to choose a theme; your preference stays on that browser and synchronizes across tabs.
 
+## Voice control
+
+Open a board in Chrome, select **Voice** and say "add milk to To Do". The card is
+added to the end of that list straight away; **Undo** permanently deletes it. Each
+click listens for one command in US English, and selecting the button again cancels.
+Say the list's name as it appears on the board. If it isn't recognized, or two lists
+share the name, nothing is added.
+
+Chrome asks for microphone access the first time and may send the audio to Google
+to transcribe it. Tack receives only the resulting card. Voice is available to owners
+and editors, and is hidden in browsers without speech recognition.
+
 ## Task workspace
 
 - Use **My tasks** to see active cards assigned to your account across boards.
