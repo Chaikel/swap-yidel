@@ -262,3 +262,22 @@ body:has(dialog[open]) { overflow: hidden; }
 #share-status { min-height: 0; font-size: 14px; }
 .boards .stack button:only-child:hover { color: inherit; }
 dialog input:disabled, dialog textarea:disabled { color: inherit; opacity: 1; }
+
+#assignments { margin: 20px 0; padding: 0; border: 0; min-width: 0; }
+#assignments legend { padding: 0; font-weight: 600; }
+#people { max-height: 165px; overflow-y: auto; margin-top: 6px; }
+#people label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px;
+  margin: 0;
+  cursor: pointer;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  border-radius: 6px;
+}
+#people label:has(:checked) { background: #d9eee2; }
+#people input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: #176449; }
+#people small { margin: 0 0 0 auto; text-transform: capitalize; color: #42614f; }
+.assigned { display: block; margin-top: 10px; font: 600 13px/1.5 system-ui; color: #285942; }
