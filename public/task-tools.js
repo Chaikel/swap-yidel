@@ -195,6 +195,83 @@ const taskTools = (() => {
     }
     pane.append(list);
   }
+  let dropDay;
+  function markDay(cell) {
+    if (dropDay === cell) return;
+    dropDay?.classList.remove('drop-day');
+    dropDay = cell;
+    dropDay?.classList.add('drop-day');
+  }
+  const monthOf = key => { const [year,number] = key.split('-').map(Number); return new Date(year,number-1,1); };
+  async function changeDate(card, date, follow) {
+    if (pane.inert || card.due_date === date) return;
+    const previous = card.due_date;
+    const previousMonth = month;
+    const show = () => {
+      if (view !== 'calendar') return;
+      renderExplorer();
+      pane.querySelector('[data-card="'+card.id+'"]')?.focus();
+    };
+    loadVersion++; // Discard reads that started before this change.
+    notice.textContent = '';
+    card.due_date = date;
+    if (follow) month = monthOf(date);
+    show();
+    pane.inert = true;
+    let problem = '';
+    try {
+      await api('boards/'+card.board_id+'/lists/'+card.list_id+'/cards/'+card.id+'/due-date','PATCH',{ due_date:date });
+    } catch (error) {
+      problem = error.message;
+      card.due_date = previous;
+      month = previousMonth;
+    }
+    pane.inert = false;
+    show();
+    if (view === 'calendar') {
+      await refreshExplorer(true);
+      if (view === 'calendar' && document.activeElement === document.body) pane.querySelector('[data-card="'+card.id+'"]')?.focus();
+    }
+    if (problem) notice.textContent = problem;
+  }
+  function enableDateMove(link, card) {
+    link.dataset.card = card.id;
+    link.draggable = card.role !== 'viewer';
+    if (!link.draggable) return;
+    link.title += ' (drag or use Alt + arrow keys to change the due date)';
+    link.setAttribute('aria-keyshortcuts','Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight');
+    link.ondragstart = event => {
+      dragging = link;
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain',card.title);
+      link.classList.add('dragging');
+    };
+    link.ondragend = () => { markDay(null); finishDrag(); };
+    link.onkeydown = event => {
+      const days = { ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7 }[event.key];
+      if (!event.altKey || !days) return;
+      event.preventDefault();
+      const date = new Date(card.due_date+'T00:00:00Z');
+      date.setUTCDate(date.getUTCDate()+days);
+      changeDate(card,date.toISOString().slice(0,10),true);
+    };
+  }
+  function enableDateDrop(cell, key, cards) {
+    cell.ondragover = event => {
+      if (!dragging) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      markDay(cell);
+    };
+    cell.ondragleave = event => { if (!cell.contains(event.relatedTarget)) markDay(null); };
+    cell.ondrop = event => {
+      if (!dragging) return;
+      event.preventDefault();
+      const card = cards.find(item => String(item.id) === dragging.dataset.card);
+      markDay(null); finishDrag();
+      if (card) changeDate(card,key);
+    };
+  }
   function showCalendar(cards) {
     const head=document.createElement('div'); head.className='task-results-heading';
     const heading=document.createElement('h2'); heading.textContent=month.toLocaleDateString(undefined,{month:'long',year:'numeric'});
@@ -212,7 +289,8 @@ const taskTools = (() => {
       if(date.getMonth()!==month.getMonth()) cell.classList.add('outside-month');
       if(key===today()) cell.classList.add('task-today');
       const day=document.createElement('time');day.dateTime=key;day.textContent=date.getDate();cell.append(day);
-      for(const card of cards.filter(c=>c.due_date===key)){const link=linkCard(card);link.title=card.title+' · '+card.board;link.dataset.priority=card.priority;cell.append(link)}
+      for(const card of cards.filter(c=>c.due_date===key)){const link=linkCard(card);link.title=card.title+' · '+card.board;link.dataset.priority=card.priority;enableDateMove(link,card);cell.append(link)}
+      enableDateDrop(cell,key,cards);
       calendar.append(cell);
     }
     pane.append(calendar);
@@ -221,16 +299,18 @@ const taskTools = (() => {
     pane.replaceChildren(); const found=taskData.filter(matches);
     if(view==='calendar') showCalendar(found); else showList(found);
   }
-  async function refreshExplorer() {
+  async function refreshExplorer(quiet=false) {
+    if(dragging || pane.inert) return refreshBoard();
     const version=++loadVersion;
     const current=view;
-    pane.textContent='Loading tasks…';
+    if(!quiet) pane.textContent='Loading tasks…';
     try {
       const cards=await api('tasks?view='+current);
       if(version!==loadVersion || view!==current) return;
+      if(dragging) return refreshBoard();
       taskData=(insideBoard && ['calendar','archive'].includes(current))?cards.filter(card=>String(card.board_id)===selected):cards;
       updateOptions(taskData);renderExplorer();
-    } catch(error) { if(version===loadVersion) pane.textContent=error.message; }
+    } catch(error) { if(version===loadVersion && !quiet) pane.textContent=error.message; }
   }
   function showView(refresh=true) {
     const boardView=view==='boards';

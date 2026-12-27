@@ -60,6 +60,9 @@
 .task-day a{font-size:.73rem;line-height:1.4;text-decoration:none;background:color-mix(in srgb,currentColor 8%,transparent);border-left:3px solid var(--accent,#5265dc);padding:4px 5px;border-radius:4px}
 .task-day a[data-priority=high],.task-day a[data-priority=urgent]{border-left-color:#f97316}
 .task-day a:hover{text-decoration:underline}
+.task-day a[draggable=true]{cursor:grab}
+.task-day a.dragging{opacity:.4}
+.task-day.drop-day{opacity:1;background:color-mix(in srgb,var(--accent,#5265dc) 16%,transparent);box-shadow:inset 0 0 0 2px var(--accent,#5265dc)}
 #priority-field select{display:block;width:100%;margin-top:6px;font:inherit;padding:9px;border-radius:8px;background:var(--surface,#fff);color:inherit}
 #archive-card,#duplicate-card{font-size:.85rem;color:inherit;background:transparent;border:1px solid color-mix(in srgb,currentColor 18%,transparent)}
 @media(max-width:640px){.task-nav{width:100%;gap:3px}.boards .task-nav button{padding:7px 9px;font-size:.81rem}.task-result{grid-template-columns:minmax(0,1fr) auto}.task-result-tags{grid-column:1/-1;grid-row:2;justify-content:flex-start}.task-calendar{grid-template-columns:repeat(7,minmax(77px,1fr));font-size:.76rem}.task-day{min-height:84px;padding:5px}.task-day a{font-size:.65rem}}
