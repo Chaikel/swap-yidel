@@ -18,13 +18,6 @@ function savePriority(db, card, priority) {
   return loadPriority(db, card);
 }
 
-function validatePriority(req, res, next) {
-  if (req.body?.priority !== undefined && !PRIORITIES.includes(req.body.priority)) {
-    return res.status(400).json({ error: 'Choose a valid priority.' });
-  }
-  next();
-}
-
 // Reads always start with the boards the current account is allowed to see.
 const explorer = require('express').Router();
 explorer.get('/', (req, res) => {
@@ -132,4 +125,4 @@ function taskRoutes(router) {
   });
 }
 
-module.exports = { active, savePriority, loadPriority, validatePriority, explorer, taskRoutes };
+module.exports = { PRIORITIES, active, savePriority, loadPriority, explorer, taskRoutes };

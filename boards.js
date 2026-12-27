@@ -1,17 +1,16 @@
-const { active, loadPriority, savePriority, validatePriority, taskRoutes } = require('./tasks');
-const { roster, validAssignees } = require('./assignments');
+const { active, loadPriority, savePriority, taskRoutes } = require('./tasks');
+const { roster } = require('./assignments');
 const { visibleBoards, ownerOnly, teamRoutes } = require('./members');
-const { validChecklist, checklistItem } = require('./checklist');
-const { validLabels, saveCard } = require('./labels');
+const { checklistItem } = require('./checklist');
+const { saveCard } = require('./labels');
+const {
+  ActionError, findBoard, requireWriter, cleanTitle, checkDetails, createBoard, createList, createCard,
+} = require('./board-actions');
 const router = require('express').Router();
 const { recordActivity, activityRoutes } = require('./activity-history');
 
 function validateTitle(req, res, next) {
-  const title = req.body?.title;
-  if (typeof title !== 'string' || !title.trim() || title.trim().length > 80 || title.includes('\0')) {
-    return res.status(400).json({ error: 'Enter a name between 1 and 80 characters.' });
-  }
-  req.title = title.trim();
+  req.title = cleanTitle(req.body?.title);
   next();
 }
 
@@ -26,22 +25,13 @@ router.get('/', (req, res) => {
     .all({ user: req.user.id }));
 });
 
-router.post('/', validateTitle, (req, res) => {
-  const db = req.app.locals.db;
-  const board = db.prepare('INSERT INTO boards (owner_id, title) VALUES (?, ?) RETURNING id, title')
-    .get(req.user.id, req.title);
-  recordActivity(db, board.id, req.user.id, 'Created board', board.title);
-  res.status(201).json({ ...board, role: 'owner' });
+router.post('/', (req, res) => {
+  res.status(201).json(createBoard(req.app.locals.db, req.user.id, req.body?.title));
 });
 
 router.param('id', (req, res, next, id) => {
-  const db = req.app.locals.db;
-  req.board = db.prepare(visibleBoards + ' AND b.id = :id')
-    .get({ user: req.user.id, id });
-  if (!req.board) return res.status(404).json({ error: 'Board unavailable.' });
-  if (req.board.role === 'viewer' && !['GET', 'HEAD'].includes(req.method)) {
-    return res.status(403).json({ error: 'This board is read-only.' });
-  }
+  req.board = findBoard(req.app.locals.db, req.user.id, id);
+  if (!['GET', 'HEAD'].includes(req.method)) requireWriter(req.board);
   next();
 });
 
@@ -74,15 +64,8 @@ router.get('/:id/lists', (req, res) => {
     .all(req.board.id));
 });
 
-router.post('/:id/lists', validateTitle, (req, res) => {
-  const db = req.app.locals.db;
-  const list = db.prepare(`
-    INSERT INTO lists (board_id, title, position)
-    SELECT ?, ?, COALESCE(MAX(position), -1) + 1 FROM lists WHERE board_id = ?
-    RETURNING id, title
-  `).get(req.board.id, req.title, req.board.id);
-  recordActivity(db, req.board.id, req.user.id, 'Created list', list.title);
-  res.status(201).json(list);
+router.post('/:id/lists', (req, res) => {
+  res.status(201).json(createList(req.app.locals.db, req.user.id, req.board.id, req.body?.title));
 });
 
 router.patch('/:id/lists/:listId', validateTitle, (req, res) => {
@@ -143,53 +126,19 @@ router.get('/:id/cards', (req, res) => {
 
 const cardPath = '/:id/lists/:listId/cards';
 
-function validDate(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false;
-  const date = new Date(value + 'T00:00:00Z');
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
-
 function validateDetails(req, res, next) {
-  const { assignees } = req.body;
-  if (assignees !== undefined && !validAssignees(assignees, roster(req.app.locals.db, req.board.id))) {
-    return res.status(400).json({ error: 'Choose current board members. Refresh if membership changed.' });
-  }
-  const { description, due_date, labels, checklist } = req.body;
-  if (checklist !== undefined && !validChecklist(checklist)) {
-    return res.status(400).json({ error: 'Use up to 30 checklist items with 1–120 characters each.' });
-  }
-  if (labels !== undefined && !validLabels(labels)) {
-    return res.status(400).json({ error: 'Use up to 8 distinct labels with a color and a name of 1–32 characters.' });
-  }
-  if (due_date !== undefined && due_date !== null && !validDate(due_date)) {
-    return res.status(400).json({ error: 'Choose a valid calendar date.' });
-  }
-  if (description !== undefined &&
-      (typeof description !== 'string' || description.length > 2000 || description.includes('\0'))) {
-    return res.status(400).json({ error: 'Use up to 2,000 characters of plain text.' });
-  }
+  checkDetails(req.app.locals.db, req.board, req.body);
   next();
 }
 
-router.post(cardPath, validateTitle, validateDetails, validatePriority, (req, res) => {
-  const db = req.app.locals.db;
-  const card = saveCard(db, req.body, req.user.id, () => savePriority(db, db.prepare(`
-    INSERT INTO cards (list_id, title, description, due_date, position)
-    SELECT lists.id, ?, ?, ?, COALESCE(MAX(cards.position), -1) + 1
-    FROM lists LEFT JOIN cards ON lists.id = cards.list_id
-    WHERE lists.board_id = ? AND lists.id = ?
-    GROUP BY lists.id
-    RETURNING id, list_id, title, description, due_date
-  `).get(req.title, req.body.description ?? '', req.body.due_date ?? null, req.board.id, req.params.listId), req.body.priority));
-  if (!card) return res.status(404).json({ error: 'List unavailable.' });
-  recordActivity(db, req.board.id, req.user.id, 'Created card', card.title);
-  res.status(201).json(card);
+router.post(cardPath, (req, res) => {
+  res.status(201).json(createCard(req.app.locals.db, req.user.id, req.board.id, req.params.listId, req.body || {}));
 });
 
 const cardFilter = `WHERE id = ? AND list_id = ?
   AND list_id IN (SELECT id FROM lists WHERE board_id = ?)`;
 
-router.patch(cardPath + '/:cardId', validateTitle, validateDetails, validatePriority, (req, res) => {
+router.patch(cardPath + '/:cardId', validateTitle, validateDetails, (req, res) => {
   const db = req.app.locals.db;
   const card = saveCard(db, req.body, req.user.id, () => savePriority(db, db.prepare(`
     UPDATE cards SET title = ?, description = COALESCE(?, description),
@@ -250,6 +199,11 @@ router.post(cardPath + '/:cardId/move', (req, res) => {
     throw error;
   }
   res.sendStatus(204);
+});
+
+router.use((err, req, res, next) => {
+  if (err instanceof ActionError) return res.status(err.status).json({ error: err.message });
+  next(err);
 });
 
 module.exports = router;
