@@ -47,3 +47,29 @@ test('registration stores a hash and rejects duplicate or invalid input', async 
   assert.equal(rows.length, 1);
   assert.ok(await require('bcryptjs').compare(password, rows[0].password_hash));
 });
+
+test('sessions expire, survive a new request and are revoked on logout', async t => {
+  const db = require('./database')(':memory:');
+  app.locals.db = db;
+  t.after(() => db.close());
+  const email = 'person@example.org';
+  const hash = await require('bcryptjs').hash('test password', 4);
+  db.prepare('INSERT INTO users (email, password_hash) VALUES (?, ?)').run(email, hash);
+  const login = password => fetch(url + '/api/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  const me = cookie => fetch(url + '/api/me', { headers: { cookie } });
+  assert.equal((await me('')).status, 401);
+  assert.equal((await login('wrong')).status, 401);
+  const header = (await login('test password')).headers.get('set-cookie');
+  assert.match(header, /HttpOnly/);
+  assert.match(header, /Max-Age=604800/);
+  const cookie = header.split(';')[0];
+  assert.deepEqual(await (await me(cookie)).json(), { id: 1, email });
+  await fetch(url + '/logout', { method: 'POST', headers: { cookie }, redirect: 'manual' });
+  assert.equal((await me(cookie)).status, 401);
+  const fresh = (await login('test password')).headers.get('set-cookie').split(';')[0];
+  db.exec('UPDATE sessions SET expires_at = 0');
+  assert.equal((await me(fresh)).status, 401);
+});
