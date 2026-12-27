@@ -5,7 +5,7 @@ const { visibleBoards, ownerOnly, teamRoutes } = require('./members');
 const { checklistItem } = require('./checklist');
 const { saveCard } = require('./labels');
 const {
-  ActionError, findBoard, requireWriter, cleanTitle, checkDetails, createBoard, createList, createCard,
+  ActionError, findBoard, requireWriter, cleanTitle, validDate, checkDetails, createBoard, createList, createCard,
 } = require('./board-actions');
 const router = require('express').Router();
 const { recordActivity, activityRoutes } = require('./activity-history');
