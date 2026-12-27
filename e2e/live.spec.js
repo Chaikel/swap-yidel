@@ -1,0 +1,52 @@
+const { test, expect } = require('@playwright/test');
+
+test('live invitations, board changes, comments, reconnect and revocation', async ({ browser, baseURL }) => {
+  const owner = await browser.newPage({ baseURL });
+  const editor = await browser.newPage({ baseURL });
+  for (const page of [owner, editor]) {
+    const email = page === owner ? 'live-owner@example.org' : 'live-editor@example.org';
+    const data = { email, password: 'sample test password' };
+    await page.request.post('/api/register', { data });
+    await page.request.post('/api/login', { data });
+    await page.goto('/dashboard');
+    await expect(page.locator('#live-state')).toHaveText('Live');
+  }
+  const post = async (path, data) => (await owner.request.post(path, { data })).json();
+  const board = await post('/api/boards', { title: 'Live board' });
+  const api = '/api/boards/' + board.id;
+  await owner.getByRole('link', { name: 'Live board' }).click();
+  const invitation = await post(api + '/members', { email: 'live-editor@example.org', role: 'editor' });
+  await editor.getByText('Accept').click();
+  await editor.getByRole('link', { name: 'Live board' }).click();
+  await expect(editor.locator('#live-state')).toHaveText('Live');
+  const list = await post(api + '/lists', { title: 'Today' });
+  await expect(editor.getByRole('heading', { name: 'Today' })).toBeVisible();
+  await owner.getByText('+ Add card').click();
+  await owner.getByLabel('Card title').fill('Live card');
+  await owner.locator('#save').click();
+  await editor.getByText('Live card').click();
+  await editor.locator('#description').fill('draft');
+  await editor.locator('#open-comments').click();
+  await editor.locator('#message').fill('Unsent reply');
+  await owner.getByText('Live card').click();
+  await owner.locator('#open-comments').click();
+  await owner.locator('#message').fill('New comment');
+  await owner.locator('#post-comment').click();
+  await expect(editor.locator('#thread p')).toHaveText('New comment');
+  await expect(editor.locator('#message')).toHaveValue('Unsent reply');
+  await editor.locator('#close-comments').click();
+  await expect(editor.locator('#description')).toHaveValue('draft');
+  await editor.locator('#cancel').click();
+  await editor.evaluate(() => liveSocket.close());
+  await expect(editor.locator('#live-state')).toHaveText('Reconnecting');
+  await post(api + '/lists/' + list.id + '/cards', { title: 'While disconnected' });
+  await expect(editor.locator('#live-state')).toHaveText('Live');
+  await expect(editor.getByText('While disconnected')).toBeVisible();
+  await editor.getByText('Live card').click();
+  await owner.request.delete(api + '/members/' + invitation.id);
+  await expect(editor.locator('#notice')).toHaveText('Board unavailable.');
+  await expect(editor.locator('dialog[open]')).toHaveCount(0);
+  await expect(editor.locator('article')).toHaveCount(0);
+  await editor.close();
+  await owner.close();
+});

@@ -7,10 +7,12 @@
   <link rel="stylesheet" href="/style.css">
   <script defer src="/dashboard.js"></script>
   <script defer src="/comments.js"></script>
+  <script defer src="/live.js"></script>
 </head>
 <body>
   <header>
     <strong>Tack</strong>
+    <span id="live-state" aria-live="polite">Connecting</span>
     <span id="identity"></span>
     <form method="post" action="/logout"><button>Log out</button></form>
   </header>

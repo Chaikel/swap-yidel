@@ -39,7 +39,7 @@ let cardList;
 async function api(path, method = 'GET', title) {
   const response = await fetch('/api/' + path, {
     method,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-Tack-Connection': connectionId },
     body: title === undefined ? undefined : JSON.stringify(typeof title === 'string' ? { title } : title),
   });
   if (response.status === 401) {
@@ -227,14 +227,18 @@ function tile(item, cards) {
   grid.append(card);
 }
 
-async function load() {
+let renderQueue = Promise.resolve();
+function load() {
+  renderQueue = renderQueue.then(renderBoard, renderBoard);
+  return renderQueue;
+}
+
+async function renderBoard() {
   const scroll = grid.scrollLeft;
-  grid.replaceChildren();
-  create.disabled = true;
   create.textContent = insideBoard ? '+ Add list' : '+ New board';
   grid.classList.toggle('columns', insideBoard);
   find('#back').hidden = !insideBoard;
-  notice.textContent = 'Loading…';
+  if (!grid.children.length) notice.textContent = 'Loading…';
   try {
     find('#identity').textContent = (await api('me')).email;
     if (insideBoard) {
@@ -254,17 +258,18 @@ async function load() {
     const items = await api(collection);
     const cards = insideBoard ? await api('boards/' + selected + '/cards') : [];
     const groups = Map.groupBy(cards, card => card.list_id);
+    grid.replaceChildren();
     items.forEach(item => tile(item, groups.get(item.id) || []));
     notice.textContent = items.length ? '' : readOnly ? 'No lists yet.' : 'Create your first ' + kind + ' to get started.';
     create.disabled = false;
     if (insideBoard) grid.scrollLeft = operation === 'Create' && !cardList ? grid.scrollWidth : scroll;
-    operation = null;
+    if (!dialog.open) operation = null;
   } catch (error) {
+    if (error.message === 'Board unavailable.') clearBoard();
     notice.textContent = error.message;
   }
 }
 
-window.addEventListener('pageshow', load);
 window.addEventListener('pagehide', () => {
   dialog.close();
   membersById.clear();

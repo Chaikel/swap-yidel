@@ -8,7 +8,9 @@ let threadPath;
 let threadVersion = 0;
 
 function displayComment(comment) {
+  if (thread.querySelector('[data-id="' + comment.id + '"]')) return;
   const row = document.createElement('li');
+  row.dataset.id = comment.id;
   const author = document.createElement('strong');
   author.textContent = comment.author || 'Deleted account';
   const time = document.createElement('time');
@@ -80,3 +82,18 @@ discussion.onclose = () => {
   message.value = '';
   find('#topic').textContent = '';
 };
+
+let commentRefresh = 0;
+async function refreshComments() {
+  const version = threadVersion;
+  const refresh = ++commentRefresh;
+  try {
+    const comments = await api(threadPath);
+    if (!discussion.open || version !== threadVersion || refresh !== commentRefresh) return;
+    thread.replaceChildren();
+    comments.forEach(displayComment);
+    commentStatus.textContent = comments.length ? '' : 'No comments yet.';
+  } catch (error) {
+    if (version === threadVersion) commentStatus.textContent = error.message;
+  }
+}

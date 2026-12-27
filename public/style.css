@@ -300,3 +300,8 @@ dialog input:disabled, dialog textarea:disabled { color: inherit; opacity: 1; }
   .boards dialog footer { gap: 6px; padding-inline: 10px; }
   .boards dialog footer button { padding-inline: 8px; }
 }
+
+#live-state { flex-shrink: 0; font-size: 13px; color: #ffdf80; }
+#live-state::before { content: '●'; margin-right: 6px; }
+#live-state.connected { color: #b8efca; }
+@media (max-width: 420px) { header #identity { display: none; } }

@@ -45,7 +45,7 @@ add rate limiting to account endpoints and review duplicate email responses.
 
 Open a board you own and select Share. Enter the email of a registered Tack user
 and choose Viewer or Editor. This creates an in-app invitation. No email is sent.
-The recipient opens or refreshes My boards to accept or decline. Pending
+The recipient opens My boards to accept or decline. Pending
 invitations grant no board access.
 
 - Owners control sharing, board names and board deletion. Use Share to revoke a
@@ -54,7 +54,7 @@ invitations grant no board access.
 - Viewers can read the board and open card details.
 
 For local testing, use separate browser profiles for two accounts on the same
-Tack server. Refresh to see changes made by the other account. The default
+Tack server. Look for Live in the header. The default
 localhost address only works on the computer running Tack.
 
 ## Assign cards
@@ -62,7 +62,7 @@ localhost address only works on the computer running Tack.
 Owners and editors can open a card, check one or more people under Assigned to,
 then save. Uncheck a person to remove their assignment. The owner and accepted
 members are eligible, including viewers. Assignments do not grant edit access.
-Board members can see member emails. Refresh after a teammate accepts an invite.
+Board members can see member emails.
 Removing a member clears their assignments only on that board.
 
 ## Card comments
@@ -72,5 +72,16 @@ Open a saved card and select Comments. Owners and editors can post up to
 Each comment shows the author's account email and the time in your local zone.
 
 Post saves the comment immediately. Back to card keeps unsaved card edits.
-Canceling card edits does not undo a posted comment. Reopen Comments to
-see new replies. Moving a card retains the thread. Deleting the card removes it.
+Canceling card edits does not undo a posted comment. Open threads show new replies automatically. Moving a card retains the thread. Deleting the card removes it.
+
+## Live updates
+
+The browser connects to /live using the existing session. WebSockets signal
+changes and the browser requests updated data through the authenticated API.
+Check the Live indicator in two signed-in windows. Move a card or post a
+comment and watch the other window update. If the connection drops, Tack
+reconnects and fetches current data.
+
+An open card editor keeps its draft and defers board refresh until closed.
+Concurrent edits to the same card are not merged. The last save wins.
+This local setup runs one Node process and keeps connections in memory.
