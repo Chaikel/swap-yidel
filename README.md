@@ -15,3 +15,14 @@ installed and port 4173 free. Playwright starts and stops its own server.
 - `npm run test:integration` checks the homepage and verifies that Express
   does not serve server.js.
 - `npm run test:e2e` opens and refreshes the homepage in headless Chrome.
+
+## SQLite
+
+Node 24 provides SQLite directly. Starting the server creates tack.sqlite
+beside server.js. Git ignores this file and its journals. Keep local data
+outside public/. Tests use memory or a temporary file.
+
+Each board belongs to one user. Deleting a board also deletes its lists,
+cards, card labels and checklist items. Order lists, cards and checklist
+items by position, then id to break ties. Store due dates as YYYY-MM-DD
+or NULL. Run `npm run test:integration` to check persistence and constraints.
