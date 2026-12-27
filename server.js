@@ -5,7 +5,7 @@ const express = require('express');
 const path = require('node:path');
 
 const app = express();
-app.use(express.json({ limit: '16kb' }));
+app.use(express.json({ limit: '48kb' }));
 app.post('/api/register', register);
 require('./auth').routes(app);
 app.use('/api/boards', require('./auth').requireUser, require('./boards'));

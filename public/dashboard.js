@@ -45,6 +45,10 @@ function edit(action, item, listId) {
   due.value = item?.due_date || '';
   find('#labels').hidden = !listId || deleting;
   labelRows.replaceChildren();
+  items.replaceChildren();
+  find('#checklist').hidden = !listId || deleting;
+  if (!deleting) item?.checklist?.forEach(addItemRow);
+  updateCount();
   addLabel.disabled = false;
   if (!deleting) item?.labels?.forEach(addLabelRow);
   description.parentElement.hidden = !listId || deleting;
@@ -72,6 +76,10 @@ find('dialog form').onsubmit = async event => {
     if (cardList) {
       fields.description = description.value;
       fields.due_date = due.value || null;
+      fields.checklist = [...items.children].map(row => ({
+        title: row.querySelector('input[type=text]').value.trim(),
+        completed: row.querySelector('input[type=checkbox]').checked,
+      }));
       fields.labels = [...labelRows.children].map(row => ({
         name: row.querySelector('input').value.trim(),
         color: row.querySelector('select').value,
@@ -119,6 +127,19 @@ function showCards(column, listId, cards) {
         tags.append(tag);
       }
       title.append(tags);
+    }
+    if (card.checklist.length) {
+      const done = card.checklist.filter(item => item.completed).length;
+      const total = card.checklist.length;
+      const summary = document.createElement('span');
+      summary.className = 'completion';
+      summary.textContent = done + ' of ' + total + ' done';
+      const bar = document.createElement('progress');
+      bar.max = total;
+      bar.value = done;
+      bar.setAttribute('aria-label', 'Checklist progress');
+      summary.append(bar);
+      title.append(summary);
     }
     title.onclick = () => edit('Edit', card, listId);
     const remove = document.createElement('button');
@@ -188,6 +209,7 @@ window.addEventListener('pagehide', () => {
   description.value = '';
   due.value = '';
   labelRows.replaceChildren();
+  items.replaceChildren();
   find('#warning').textContent = '';
   grid.replaceChildren();
   find('#identity').textContent = '';
@@ -329,3 +351,47 @@ function addLabelRow(label) {
   if (!label) name.focus();
 }
 addLabel.onclick = () => addLabelRow();
+
+const items = find('#items');
+const addItem = find('#add-item');
+
+function updateCount() {
+  const total = items.children.length;
+  const done = items.querySelectorAll(':checked').length;
+  find('#count').textContent = total ? done + ' of ' + total + ' done' : '';
+  addItem.disabled = total >= 30;
+}
+
+function addItemRow(item) {
+  const row = document.createElement('div');
+  const check = document.createElement('input');
+  check.type = 'checkbox';
+  check.checked = item?.completed || false;
+  check.onchange = updateCount;
+  const text = document.createElement('input');
+  text.type = 'text';
+  text.value = item?.title || '';
+  text.placeholder = 'Checklist item';
+  text.setAttribute('aria-label', 'Checklist item');
+  text.maxLength = 120;
+  text.required = true;
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.textContent = '×';
+  remove.onclick = () => {
+    row.remove();
+    updateCount();
+    addItem.focus();
+  };
+  text.oninput = () => {
+    const name = text.value.trim() || 'item';
+    check.setAttribute('aria-label', 'Complete ' + name);
+    remove.setAttribute('aria-label', 'Remove ' + name);
+  };
+  text.oninput();
+  row.append(check, text, remove);
+  items.append(row);
+  updateCount();
+  if (!item) text.focus();
+}
+addItem.onclick = () => addItemRow();

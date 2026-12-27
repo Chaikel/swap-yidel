@@ -1,3 +1,4 @@
+const { validChecklist, checklistItem } = require('./checklist');
 const { validLabels, saveCard } = require('./labels');
 const router = require('express').Router();
 
@@ -95,6 +96,13 @@ router.get('/:id/cards', (req, res) => {
   const byId = new Map(cards.map(card => [card.id, card]));
   for (const card of cards) card.labels = [];
   for (const { card_id, name, color } of labels) byId.get(card_id).labels.push({ name, color });
+  const items = db.prepare(`
+    SELECT i.card_id, i.title, i.completed FROM checklist_items i
+    JOIN cards ON cards.id = i.card_id JOIN lists ON lists.id = cards.list_id
+    WHERE lists.board_id = ? ORDER BY i.card_id, i.position, i.id
+  `).all(req.board.id);
+  for (const card of cards) card.checklist = [];
+  for (const item of items) byId.get(item.card_id).checklist.push(checklistItem(item));
   res.json(cards);
 });
 
@@ -107,7 +115,10 @@ function validDate(value) {
 }
 
 function validateDetails(req, res, next) {
-  const { description, due_date, labels } = req.body;
+  const { description, due_date, labels, checklist } = req.body;
+  if (checklist !== undefined && !validChecklist(checklist)) {
+    return res.status(400).json({ error: 'Use up to 30 checklist items with 1–120 characters each.' });
+  }
   if (labels !== undefined && !validLabels(labels)) {
     return res.status(400).json({ error: 'Use up to 8 distinct labels with a color and a name of 1–32 characters.' });
   }
@@ -123,7 +134,7 @@ function validateDetails(req, res, next) {
 
 router.post(cardPath, validateTitle, validateDetails, (req, res) => {
   const db = req.app.locals.db;
-  const card = saveCard(db, req.body.labels, () => db.prepare(`
+  const card = saveCard(db, req.body, () => db.prepare(`
     INSERT INTO cards (list_id, title, description, due_date, position)
     SELECT lists.id, ?, ?, ?, COALESCE(MAX(cards.position), -1) + 1
     FROM lists LEFT JOIN cards ON lists.id = cards.list_id
@@ -140,7 +151,7 @@ const cardFilter = `WHERE id = ? AND list_id = ?
 
 router.patch(cardPath + '/:cardId', validateTitle, validateDetails, (req, res) => {
   const db = req.app.locals.db;
-  const card = saveCard(db, req.body.labels, () => db.prepare(`
+  const card = saveCard(db, req.body, () => db.prepare(`
     UPDATE cards SET title = ?, description = COALESCE(?, description),
       due_date = CASE WHEN ? THEN ? ELSE due_date END
     ${cardFilter} RETURNING id, list_id, title, description, due_date
