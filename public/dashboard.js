@@ -288,6 +288,7 @@ async function renderBoard() {
       find('#share').hidden = board.role !== 'owner';
       find('#open-activity').hidden = false;
       create.hidden = readOnly;
+      voiceControl.show(!readOnly);
     } else {
       await loadInvitations();
     }

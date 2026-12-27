@@ -24,6 +24,8 @@
   <script defer src="/chat.js"></script>
   <script defer src="/ai.js"></script>
   <script defer src="/live.js"></script>
+  <script defer src="/voice-command.js"></script>
+  <script defer src="/voice.js"></script>
 </head>
 <body>
   <header>
@@ -69,12 +71,18 @@
       </div>
       <div class="board-actions">
         <span id="role"></span>
+        <button id="voice" type="button" hidden>Voice</button>
         <button id="share" hidden>Share</button>
         <button id="open-activity" type="button" hidden>Activity</button>
         <button id="open-chat" type="button" aria-controls="chat" aria-expanded="false" hidden>Chat <span id="chat-badge" class="chat-count" hidden></span></button>
         <button id="open-ai" type="button" aria-controls="ai" aria-expanded="false">Ask AI</button>
         <button id="create" disabled>+ New board</button>
       </div>
+    </div>
+    <div id="voice-panel" hidden>
+      <p id="voice-status" role="status"></p>
+      <button id="voice-undo" type="button" hidden>Undo</button>
+      <small>Say “add milk to To Do”. Audio may go to Google.</small>
     </div>
     <div id="finder" hidden>
       <span id="board-count"></span>
