@@ -27,6 +27,13 @@ test('asking for a birthday party builds the board', async ({ page }) => {
   // The conversation follows the tab, and logging out clears it.
   await page.getByRole('button', { name: 'Ask AI' }).click();
   await expect(page.locator('.ai-turn')).toHaveCount(2);
+  // Chat and the assistant share one side of the screen.
+  await page.locator('#close-ai').click();
+  await page.locator('#open-chat').click();
+  await expect(page.locator('#chat')).toBeVisible();
+  await page.locator('#open-ai').evaluate(button => button.click());
+  await expect(page.locator('#ai')).toBeVisible();
+  await expect(page.locator('#chat')).toBeHidden();
   await page.locator('#close-ai').click();
   await page.getByRole('button', { name: 'Log out' }).click();
   await expect(page).toHaveURL(/\/login$/);

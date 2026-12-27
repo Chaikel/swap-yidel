@@ -5,6 +5,7 @@ const { roster, validAssignees } = require('./assignments');
 const { validChecklist } = require('./checklist');
 const { validLabels, saveCard } = require('./labels');
 const { visibleBoards } = require('./members');
+const { saveRepeat } = require('./repeats');
 const { PRIORITIES, savePriority } = require('./tasks');
 
 // An expected failure whose message is safe to show.
@@ -84,14 +85,14 @@ function createCard(db, user, boardId, listId, details) {
   requireWriter(board);
   const title = cleanTitle(details.title);
   checkDetails(db, board, details);
-  const card = saveCard(db, details, user, () => savePriority(db, db.prepare(`
+  const card = saveCard(db, details, user, () => saveRepeat(db, savePriority(db, db.prepare(`
     INSERT INTO cards (list_id, title, description, due_date, position)
     SELECT lists.id, ?, ?, ?, COALESCE(MAX(cards.position), -1) + 1
     FROM lists LEFT JOIN cards ON lists.id = cards.list_id
     WHERE lists.board_id = ? AND lists.id = ?
     GROUP BY lists.id
     RETURNING id, list_id, title, description, due_date
-  `).get(title, details.description ?? '', details.due_date ?? null, board.id, listId), details.priority));
+  `).get(title, details.description ?? '', details.due_date ?? null, board.id, listId), details.priority), details.repeat));
   if (!card) throw new ActionError(404, 'List unavailable.');
   recordActivity(db, board.id, user, 'Created card', card.title);
   return card;

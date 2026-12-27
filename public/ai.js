@@ -57,6 +57,8 @@
   }
 
   async function open() {
+    // Board chat uses the same side of the screen, so only one is open at a time.
+    if (!find('#chat').hidden) find('#close-chat').click();
     panel.hidden = false;
     opener.setAttribute('aria-expanded', 'true');
     if (!ready) {
@@ -121,6 +123,10 @@
   }
 
   opener.onclick = () => panel.hidden ? open() : close();
+  find('#open-chat').addEventListener('click', () => {
+    panel.hidden = true;
+    opener.setAttribute('aria-expanded', 'false');
+  });
   find('#close-ai').onclick = close;
   restart.onclick = () => {
     turns = [];

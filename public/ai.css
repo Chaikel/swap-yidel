@@ -43,3 +43,8 @@
 @media (max-width: 600px) {
   #ai { inset: 0; width: auto; height: auto; border: 0; border-radius: 0; }
 }
+/* Keep the board toolbar to two rows on phones now that it holds Ask AI. */
+@media (max-width: 480px) {
+  .boards .board-actions { gap: 6px; }
+  .boards .board-actions button, .board-actions #create { padding-inline: 10px; }
+}

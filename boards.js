@@ -1,4 +1,5 @@
 const { active, loadPriority, savePriority, taskRoutes } = require('./tasks');
+const { loadRepeat, saveRepeat, validateRepeat } = require('./repeats');
 const { roster } = require('./assignments');
 const { visibleBoards, ownerOnly, teamRoutes } = require('./members');
 const { checklistItem } = require('./checklist');
@@ -105,7 +106,7 @@ router.get('/:id/cards', (req, res) => {
     WHERE lists.board_id = ? ORDER BY labels.id
   `).all(req.board.id);
   const byId = new Map(cards.map(card => [card.id, card]));
-  for (const card of cards) { card.labels = []; loadPriority(db, card); }
+  for (const card of cards) { card.labels = []; loadPriority(db, card); loadRepeat(db, card); }
   for (const { card_id, name, color } of labels) byId.get(card_id)?.labels.push({ name, color });
   const items = db.prepare(`
     SELECT i.card_id, i.title, i.completed FROM checklist_items i
@@ -131,21 +132,21 @@ function validateDetails(req, res, next) {
   next();
 }
 
-router.post(cardPath, (req, res) => {
+router.post(cardPath, validateRepeat, (req, res) => {
   res.status(201).json(createCard(req.app.locals.db, req.user.id, req.board.id, req.params.listId, req.body || {}));
 });
 
 const cardFilter = `WHERE id = ? AND list_id = ?
   AND list_id IN (SELECT id FROM lists WHERE board_id = ?)`;
 
-router.patch(cardPath + '/:cardId', validateTitle, validateDetails, (req, res) => {
+router.patch(cardPath + '/:cardId', validateTitle, validateDetails, validateRepeat, (req, res) => {
   const db = req.app.locals.db;
-  const card = saveCard(db, req.body, req.user.id, () => savePriority(db, db.prepare(`
+  const card = saveCard(db, req.body, req.user.id, () => saveRepeat(db, savePriority(db, db.prepare(`
     UPDATE cards SET title = ?, description = COALESCE(?, description),
       due_date = CASE WHEN ? THEN ? ELSE due_date END
     ${cardFilter} AND ${active('cards')} RETURNING id, list_id, title, description, due_date
   `).get(req.title, req.body.description ?? null, Number(Object.hasOwn(req.body, 'due_date')),
-    req.body.due_date ?? null, req.params.cardId, req.params.listId, req.board.id), req.body.priority));
+    req.body.due_date ?? null, req.params.cardId, req.params.listId, req.board.id), req.body.priority), req.body.repeat));
   if (!card) return res.status(404).json({ error: 'Card unavailable.' });
   recordActivity(db, req.board.id, req.user.id, 'Updated card', card.title);
   res.json(card);
