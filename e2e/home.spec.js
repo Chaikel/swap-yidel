@@ -76,3 +76,32 @@ test('create, revisit, rename and delete private boards', async ({ page }) => {
   await expect(lab).toHaveCount(0);
   await expect(page.getByText('Home', { exact: true })).toBeVisible();
 });
+
+test('manage ordered lists and confirm deletion', async ({ page }) => {
+  const data = { email: 'lists@example.org', password: 'sample test password' };
+  await page.request.post('/api/register', { data });
+  await page.request.post('/api/login', { data });
+  const response = await page.request.post('/api/boards', { data: { title: 'School' } });
+  const board = await response.json();
+  await page.goto('/dashboard?board=' + board.id);
+  const titles = page.locator('article h2');
+  for (const name of ['To do', 'Doing', 'Done']) {
+    await page.getByText('+ Add list').click();
+    await page.getByLabel('List name').fill(name);
+    await page.locator('#save').click();
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  }
+  await page.locator('article').nth(1).getByText('Rename').click();
+  await page.getByLabel('List name').fill('In progress');
+  await page.locator('#save').click();
+  await expect(titles).toHaveText(['To do', 'In progress', 'Done']);
+  await page.reload();
+  await expect(titles).toHaveText(['To do', 'In progress', 'Done']);
+  const remove = page.locator('article').first().getByText('Delete');
+  await remove.click();
+  await page.getByText('Cancel').click();
+  await expect(titles).toHaveCount(3);
+  await remove.click();
+  await page.locator('#save').click();
+  await expect(titles).toHaveText(['In progress', 'Done']);
+});

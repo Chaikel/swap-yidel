@@ -106,3 +106,37 @@ test('boards are private even if another user knows the board ID', async t => {
   assert.equal((await request(1, 'DELETE', path)).status, 204);
   assert.deepEqual(await (await request(1)).json(), []);
 });
+
+test('lists belong to the specified board and only its owner can manage them', async t => {
+  const db = require('./database')(':memory:');
+  app.locals.db = db;
+  t.after(() => db.close());
+  const { sessionKey } = require('./auth');
+  for (const id of [1, 2]) {
+    db.prepare('INSERT INTO users VALUES (?, ?, ?)').run(id, id + '@example.org', 'test');
+    const key = sessionKey({ headers: { cookie: 'tack=' + id } });
+    db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(key, id, Date.now() + 60000);
+  }
+  db.exec("INSERT INTO boards VALUES (1,1,'School'), (2,1,'Home')");
+  function lists(user, board, method = 'GET', id = '', title) {
+    return fetch(url + '/api/boards/' + board + '/lists' + (id ? '/' + id : ''), {
+      method, headers: { cookie: 'tack=' + user, 'Content-Type': 'application/json' },
+      body: title === undefined ? undefined : JSON.stringify({ title }),
+    });
+  }
+  assert.equal((await lists(0, 1)).status, 401);
+  assert.equal((await lists(1, 1, 'POST', '', ' ')).status, 400);
+  const first = await (await lists(1, 1, 'POST', '', ' To do ')).json();
+  assert.equal(first.title, 'To do');
+  assert.equal((await lists(2, 1)).status, 404);
+  assert.equal((await lists(2, 1, 'POST', '', 'Other')).status, 404);
+  for (const method of ['PATCH', 'DELETE']) {
+    assert.equal((await lists(2, 1, method, first.id, 'Other')).status, 404);
+    assert.equal((await lists(1, 2, method, first.id, 'Other')).status, 404);
+  }
+  assert.deepEqual(await (await lists(1, 2)).json(), []);
+  assert.deepEqual(await (await lists(1, 1)).json(), [first]);
+  db.prepare("INSERT INTO cards (list_id, title, position) VALUES (?, 'Sample', 0)").run(first.id);
+  assert.equal((await lists(1, 1, 'DELETE', first.id)).status, 204);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM cards').get().n, 0);
+});
