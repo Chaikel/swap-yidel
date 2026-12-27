@@ -60,6 +60,7 @@ function edit(action, item, listId) {
   target = item;
   find('#open-comments').hidden = !listId || action !== 'Edit';
   const deleting = action === 'Delete';
+  taskTools.editCard(action, item, listId, deleting);
   find('#action').textContent = action + ' ' + type;
   find('#field-name').textContent = listId ? 'Card title' : insideBoard ? 'List name' : 'Board name';
   input.value = item?.title || '';
@@ -94,6 +95,7 @@ function edit(action, item, listId) {
     save.hidden = true;
   }
   dialog.showModal();
+  showAttachmentSection(listId && action === 'Edit' ? item : null);
   find('.editor-body').scrollTop = 0;
   if (!deleting && !readOnly) input.select();
 }
@@ -110,6 +112,7 @@ find('dialog form').onsubmit = async event => {
     if (cardList) {
       fields.assignees = [...find('#people').querySelectorAll(':checked')].map(box => Number(box.value));
       fields.description = description.value;
+      fields.priority = taskTools.priority();
       fields.due_date = due.value || null;
       fields.checklist = [...items.children].map(row => ({
         title: row.querySelector('input[type=text]').value.trim(),
@@ -135,11 +138,13 @@ find('dialog form').onsubmit = async event => {
 function showCards(column, listId, cards) {
   const stack = document.createElement('div');
   stack.className = 'stack';
-  if (!readOnly) enableDrop(column, stack, listId);
+  if (!readOnly && !taskTools.isFiltered()) enableDrop(column, stack, listId);
   for (const card of cards) {
     const row = document.createElement('div');
     const title = document.createElement('button');
     title.textContent = card.title;
+    const priority = taskTools.priorityBadge(card.priority);
+    if (priority) title.append(priority);
     if (card.description.trim()) {
       const preview = document.createElement('span');
       preview.className = 'description-preview';
@@ -192,7 +197,7 @@ function showCards(column, listId, cards) {
     if (readOnly) {
       remove.remove();
       title.title = 'View card';
-    } else {
+    } else if (!taskTools.isFiltered()) {
       enableMove(row, card);
     }
     stack.append(row);
@@ -265,7 +270,7 @@ async function renderBoard() {
   find('#back').hidden = !insideBoard;
   if (!grid.children.length) notice.textContent = 'Loading…';
   try {
-    find('#identity').textContent = (await api('me')).email;
+    await renderAccountIdentity((await api('me')).email);
     if (insideBoard) {
       if (!/^[1-9]\d*$/.test(selected)) throw new Error('Board unavailable.');
       const board = await api('boards/' + selected);
@@ -276,13 +281,14 @@ async function renderBoard() {
       readOnly = board.role === 'viewer';
       find('#role').textContent = board.role;
       find('#share').hidden = board.role !== 'owner';
+      find('#open-activity').hidden = false;
       create.hidden = readOnly;
     } else {
       await loadInvitations();
     }
     const items = await api(collection);
     const cards = insideBoard ? await api('boards/' + selected + '/cards') : [];
-    const groups = Map.groupBy(cards, card => card.list_id);
+    const groups = Map.groupBy(taskTools.filterBoard(cards), card => card.list_id);
     grid.replaceChildren();
     items.forEach(item => tile(item, groups.get(item.id) || []));
     notice.textContent = items.length ? '' : readOnly ? 'No lists yet.' : 'Create your first ' + kind + ' to get started.';
@@ -295,6 +301,7 @@ async function renderBoard() {
     if (insideBoard) grid.scrollLeft = operation === 'Create' && !cardList ? grid.scrollWidth : scroll;
     if (!dialog.open) operation = null;
     if (insideBoard) openLinkedCard(cards);
+    taskTools.afterRender();
   } catch (error) {
     if (error.message === 'Board unavailable.') clearBoard();
     notice.textContent = error.message;
@@ -307,6 +314,8 @@ window.addEventListener('pagehide', () => {
   find('#people').replaceChildren();
   find('#discussion').close();
   find('#sharing').close();
+  find('#activity-history').close();
+  find('#open-activity').hidden = true;
   find('#requests').replaceChildren();
   find('#members').replaceChildren();
   find('#inbox').hidden = true;

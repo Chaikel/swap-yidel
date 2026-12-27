@@ -13,6 +13,14 @@ if (signingIn) {
   link.href = '/';
   link.textContent = 'Create an account';
   document.querySelector('#switch').replaceChildren('New to Tack? ', link);
+  const recover = document.createElement('a');
+  recover.href = '/recover';
+  recover.textContent = 'Forgot password?';
+  recover.className = 'forgot-password';
+  document.querySelector('#switch').append(document.createElement('br'), recover);
+  if (['changed', 'reset'].includes(new URLSearchParams(location.search).get('password'))) {
+    message.textContent = 'Password updated. Sign in with your new password.';
+  }
 }
 
 form.addEventListener('submit', async event => {
@@ -45,3 +53,6 @@ form.addEventListener('submit', async event => {
     button.disabled = false;
   }
 });
+
+// Keep native form submission disabled until our JSON handler is attached.
+button.disabled = false;

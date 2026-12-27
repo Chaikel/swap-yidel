@@ -58,7 +58,7 @@ function watchChanges(req, res, next) {
   const publish = req.app.locals.publish;
   if (!publish || !['POST', 'PATCH', 'DELETE'].includes(req.method)) return next();
   const db = req.app.locals.db;
-  const [, first, second, third] = req.path.split('/');
+  const [, first, second, third, fourth] = req.path.split('/');
   const invitation = first === 'invitations';
   const board = invitation
     ? db.prepare('SELECT board_id FROM board_members WHERE id = ? AND user_id = ?')
@@ -89,8 +89,9 @@ function watchChanges(req, res, next) {
       const person = db.prepare('SELECT id FROM users WHERE email = ?').get(req.body.email.trim().toLowerCase());
       if (person) publish(new Set([person.id]), { type: 'inbox' }, sender);
     }
-    const type = membership ? 'membership' : second === 'cards' ? 'comments' : second ? 'content' : 'board';
-    publish(users, { type, board, card: type === 'comments' ? Number(third) : undefined }, sender);
+    const type = membership ? 'membership' : second === 'cards' && fourth === 'attachments' ? 'attachments'
+      : second === 'cards' && fourth === 'comments' ? 'comments' : second ? 'content' : 'board';
+    publish(users, { type, board, card: ['comments', 'attachments'].includes(type) ? Number(third) : undefined }, sender);
   });
   next();
 }

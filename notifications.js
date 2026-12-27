@@ -3,7 +3,9 @@ const router = require('express').Router();
 router.get('/', (req, res) => {
   const db = req.app.locals.db;
   const rows = db.prepare(`
-    SELECT n.id, n.kind, n.created_at, n.unread, n.board_id, n.card_id,
+    SELECT n.id, CASE WHEN n.kind = 'comment' AND EXISTS (
+        SELECT 1 FROM comment_mentions cm WHERE cm.comment_id = n.comment_id AND cm.recipient = n.recipient
+      ) THEN 'mention' ELSE n.kind END AS kind, n.created_at, n.unread, n.board_id, n.card_id,
       u.email AS actor, b.title AS board, c.title AS card
     FROM notifications n
     JOIN boards b ON b.id = n.board_id

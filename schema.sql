@@ -141,3 +141,66 @@ FROM board_members m JOIN boards b ON b.id = m.board_id
 WHERE m.accepted = 0 AND NOT EXISTS (
   SELECT 1 FROM notifications n WHERE n.recipient = m.user_id AND n.board_id = m.board_id AND n.kind = 'invite'
 );
+
+CREATE TABLE IF NOT EXISTS board_activity (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  board_id INTEGER NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+  actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  action TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+) STRICT;
+CREATE INDEX IF NOT EXISTS board_activity_recent ON board_activity(board_id, id DESC);
+
+CREATE TABLE IF NOT EXISTS card_attachments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  card_id INTEGER NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+  uploader INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  filename TEXT NOT NULL CHECK(length(filename) BETWEEN 1 AND 180),
+  content BLOB NOT NULL CHECK(length(content) BETWEEN 1 AND 5242880),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+) STRICT;
+CREATE INDEX IF NOT EXISTS attachments_by_card ON card_attachments(card_id, id);
+
+-- A mention annotates the existing comment notification for that recipient.
+-- The original notification kind stays 'comment', preserving old databases
+-- and avoiding duplicate alert counts. Both tables cascade on deleted comments.
+CREATE TABLE IF NOT EXISTS comment_mentions (
+  comment_id INTEGER NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+  recipient INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  PRIMARY KEY (comment_id, recipient)
+) STRICT;
+
+CREATE TRIGGER IF NOT EXISTS remove_member_mentions AFTER DELETE ON board_members
+BEGIN
+  DELETE FROM comment_mentions WHERE recipient = OLD.user_id AND comment_id IN (
+    SELECT cm.id FROM comments cm JOIN cards c ON c.id = cm.card_id
+    JOIN lists l ON l.id = c.list_id WHERE l.board_id = OLD.board_id
+  );
+END;
+
+-- Optional account details retain compatibility with existing users.
+CREATE TABLE IF NOT EXISTS account_profiles (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  display_name TEXT NOT NULL DEFAULT '' CHECK(length(display_name) <= 40),
+  avatar_color TEXT NOT NULL DEFAULT 'blue' CHECK(avatar_color IN ('blue','violet','teal','rose','amber','slate'))
+) STRICT;
+CREATE TABLE IF NOT EXISTS account_recovery (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  code_hash TEXT NOT NULL UNIQUE
+) STRICT;
+CREATE TABLE IF NOT EXISTS account_attempts (
+  attempt_key TEXT PRIMARY KEY,
+  attempts INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX IF NOT EXISTS account_attempt_expiry ON account_attempts(expires_at);
+
+-- Optional task attributes preserve old card rows on upgrade.
+CREATE TABLE IF NOT EXISTS card_task_details (
+  card_id INTEGER PRIMARY KEY REFERENCES cards(id) ON DELETE CASCADE,
+  priority TEXT NOT NULL DEFAULT 'none' CHECK(priority IN ('none','low','medium','high','urgent')),
+  archived INTEGER NOT NULL DEFAULT 0 CHECK(archived IN (0,1))
+) STRICT;
+CREATE INDEX IF NOT EXISTS tasks_by_archive ON card_task_details(archived, card_id);
+CREATE INDEX IF NOT EXISTS assignments_by_user ON card_assignments(user_id, card_id);

@@ -11,8 +11,11 @@ function clearBoard() {
   discussion.close();
   dialog.close();
   sharing.close();
+  find('#activity-history').close();
+  find('#open-activity').hidden = true;
   membersById.clear();
   grid.replaceChildren();
+  taskTools.clearBoard();
   find('h1').textContent = 'Board unavailable';
   document.title = 'Tack';
   find('#role').textContent = '';
@@ -74,6 +77,11 @@ function connectLive() {
     }
     if (String(change.board) !== selected) return;
     if (change.type === 'removed') return clearBoard();
+    if (find('#activity-history').open) refreshActivity();
+    if (change.type === 'attachments') {
+      if (dialog.open && target?.id === change.card) refreshAttachments();
+      return;
+    }
     if (change.type === 'comments') {
       if (discussion.open && target?.id === change.card) refreshComments();
       return;

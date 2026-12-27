@@ -5,24 +5,44 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="/yb.png">
   <title>Tack</title>
+  <script src="/theme.js"></script>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/modern.css">
   <script defer src="/signup.js"></script>
 </head>
 <body class="account">
+  <label class="theme-switch" title="Toggle dark theme">
+      <input type="checkbox" id="theme-toggle" role="switch" aria-label="Dark theme">
+      <span class="theme-track" aria-hidden="true">
+        <svg class="theme-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M19.07 4.93l-1.42 1.42M6.35 17.65l-1.42 1.42"/></svg>
+        <svg class="theme-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20 15A8 8 0 0 1 9 4a8.5 8.5 0 1 0 11 11Z"/></svg>
+      </span>
+    </label>
   <main>
     <section>
       <img class="seal" src="/yb.png" alt="Yidel Brown" width="216" height="216">
       <h1>Tack</h1>
       <p>One board for each project.<br>One place for all of them.</p>
+      <div class="account-preview" aria-hidden="true">
+        <div class="preview-heading"><span>Project planning</span><span class="preview-dots">•••</span></div>
+        <div class="preview-columns">
+          <div><span>To do</span><div class="preview-card"><i></i>Plan the next step<span></span></div><div class="preview-card"><i></i>Gather ideas<span></span></div></div>
+          <div><span>In progress</span><div class="preview-card"><i></i>Build something great<span></span></div></div>
+          <div><span>Done</span><div class="preview-card"><i></i>Make a plan<span></span></div><div class="preview-card"><i></i>Bring the team together<span></span></div></div>
+        </div>
+      </div>
+      <div class="account-caption">PLAN <span></span> COLLABORATE <span></span> GET THINGS DONE</div>
     </section>
-    <form>
+    <form method="post">
+      <p class="page-kicker">YOUR WORKSPACE</p>
       <h2>Create your account</h2>
+      <p class="account-subtitle">Get organized, together.</p>
       <label for="email">Email</label>
       <input id="email" type="email" autocomplete="email" required maxlength="254">
       <label for="password">Password</label>
       <input id="password" type="password" autocomplete="new-password" required minlength="12" aria-describedby="hint">
       <small id="hint">Use at least 12 characters.</small>
-      <button>Create account</button>
+      <button disabled>Create account</button>
       <p id="switch">Already registered? <a href="/login">Sign in</a></p>
       <p role="status"></p>
     </form>

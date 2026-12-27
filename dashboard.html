@@ -5,9 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="/yb.png">
   <title>My boards · Tack</title>
+  <script src="/theme.js"></script>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/modern.css">
+  <link rel="stylesheet" href="/collaboration.css">
+
+  <link rel="stylesheet" href="/account.css">
+  <script defer src="/account-header.js"></script>
+
+  <link rel="stylesheet" href="/tasks.css">
   <script defer src="/dashboard.js"></script>
+  <script defer src="/task-tools.js"></script>
   <script defer src="/comments.js"></script>
+  <script defer src="/collaboration.js"></script>
   <script defer src="/notifications.js"></script>
   <script defer src="/live.js"></script>
 </head>
@@ -18,7 +28,17 @@
       <strong>Tack</strong>
     </a>
     <span id="live-state" aria-live="polite">Connecting</span>
-    <span id="identity"></span>
+    <a id="profile-link" href="/account" aria-label="Account settings">
+      <span id="profile-avatar" class="profile-avatar" data-avatar-color="blue" aria-hidden="true"></span>
+      <span id="identity"></span>
+    </a>
+    <label class="theme-switch" title="Toggle dark theme">
+      <input type="checkbox" id="theme-toggle" role="switch" aria-label="Dark theme">
+      <span class="theme-track" aria-hidden="true">
+        <svg class="theme-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M19.07 4.93l-1.42 1.42M6.35 17.65l-1.42 1.42"/></svg>
+        <svg class="theme-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20 15A8 8 0 0 1 9 4a8.5 8.5 0 1 0 11 11Z"/></svg>
+      </span>
+    </label>
     <button id="bell" popovertarget="alerts" aria-label="Notifications">
       <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7ZM10 20q2 3 4 0M12 2v1"/>
@@ -39,10 +59,14 @@
   <main class="boards">
     <a id="back" href="/dashboard" hidden>← My boards</a>
     <div class="toolbar">
-      <h1>My boards</h1>
+      <div class="page-heading">
+        <p class="page-kicker">WORKSPACE</p>
+        <h1>My boards</h1>
+      </div>
       <div class="board-actions">
         <span id="role"></span>
         <button id="share" hidden>Share</button>
+        <button id="open-activity" type="button" hidden>Activity</button>
         <button id="create" disabled>+ New board</button>
       </div>
     </div>
@@ -92,6 +116,16 @@
             <div id="items"></div>
             <button type="button" id="add-item">+ Add item</button>
           </fieldset>
+          <fieldset id="attachment-section" hidden>
+            <legend>Attachments</legend>
+            <p id="attachment-status" role="status"></p>
+            <ul id="attachment-list"></ul>
+            <div id="attachment-upload">
+              <label for="attachment-file">Attach a file (up to 5 MB)</label>
+              <input id="attachment-file" type="file">
+              <button type="button" id="upload-attachment">Upload</button>
+            </div>
+          </fieldset>
           <p id="warning"></p>
         </div>
         <footer>
@@ -130,12 +164,28 @@
           <div id="composer">
             <label for="message">Add a comment</label>
             <textarea id="message" rows="3" maxlength="2000" required></textarea>
+            <div id="mention-tools">
+              <label for="mention-member">Mention a board member</label>
+              <select id="mention-member" aria-label="Mention a board member"></select>
+              <small>Choose a person above, or type @ followed by their email.</small>
+            </div>
           </div>
         </div>
         <footer>
           <button type="button" id="close-comments">Back to card</button>
           <button id="post-comment">Post</button>
         </footer>
+      </form>
+    </dialog>
+    <dialog id="activity-history" aria-labelledby="activity-title">
+      <form>
+        <h2 id="activity-title">Board activity</h2>
+        <div class="editor-body">
+          <p class="activity-intro">Changes by you and your teammates, newest first.</p>
+          <p id="activity-status" role="status"></p>
+          <ol id="activity-list"></ol>
+        </div>
+        <footer><button type="button" id="refresh-activity">Refresh</button><button type="button" id="close-activity">Done</button></footer>
       </form>
     </dialog>
   </main>
