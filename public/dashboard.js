@@ -12,6 +12,7 @@ const selected = new URLSearchParams(location.search).get('board');
 const insideBoard = selected !== null;
 const collection = insideBoard ? 'boards/' + selected + '/lists' : 'boards';
 const kind = insideBoard ? 'list' : 'board';
+let readOnly = false;
 let operation;
 let target;
 let cardList;
@@ -61,9 +62,17 @@ function edit(action, item, listId) {
   find('[role=alert]').textContent = '';
   save.textContent = action === 'Edit' ? 'Save' : action;
   dialog.classList.toggle('confirm-delete', deleting);
+  for (const control of dialog.querySelectorAll('.editor-body input, textarea, select, .editor-body button')) {
+    if (readOnly) control.disabled = true;
+  }
+  if (readOnly) {
+    find('#action').textContent = 'View card';
+    find('#cancel').textContent = 'Close';
+    save.hidden = true;
+  }
   dialog.showModal();
   find('.editor-body').scrollTop = 0;
-  if (!deleting) input.select();
+  if (!deleting && !readOnly) input.select();
 }
 
 create.onclick = () => edit('Create');
@@ -102,7 +111,7 @@ find('dialog form').onsubmit = async event => {
 function showCards(column, listId, cards) {
   const stack = document.createElement('div');
   stack.className = 'stack';
-  enableDrop(column, stack, listId);
+  if (!readOnly) enableDrop(column, stack, listId);
   for (const card of cards) {
     const row = document.createElement('div');
     const title = document.createElement('button');
@@ -150,14 +159,20 @@ function showCards(column, listId, cards) {
     remove.title = 'Delete card';
     remove.onclick = () => edit('Delete', card, listId);
     row.append(title, remove);
-    enableMove(row, card);
+    if (readOnly) {
+      remove.remove();
+      title.title = 'View card';
+    } else {
+      enableMove(row, card);
+    }
     stack.append(row);
   }
   const add = document.createElement('button');
   add.textContent = '+ Add card';
   add.className = 'add-card';
   add.onclick = () => edit('Create', null, listId);
-  column.append(stack, add);
+  column.append(stack);
+  if (!readOnly) column.append(add);
 }
 
 function tile(item, cards) {
@@ -170,11 +185,16 @@ function tile(item, cards) {
     link.replaceWith(item.title);
     showCards(card.querySelector("article"), item.id, cards);
   } else {
+    card.querySelector('small').textContent = item.role === 'owner' ? 'Owner' : item.role;
     link.href = '/dashboard?board=' + item.id;
     link.textContent = item.title;
   }
   card.querySelector('.rename').onclick = () => edit('Rename', item);
   card.querySelector('.delete').onclick = () => edit('Delete', item);
+  if (readOnly || (!insideBoard && item.role !== 'owner')) {
+    card.querySelector('.rename').remove();
+    card.querySelector('.delete').remove();
+  }
   grid.append(card);
 }
 
@@ -193,12 +213,18 @@ async function load() {
       const board = await api('boards/' + selected);
       find('h1').textContent = board.title;
       document.title = board.title + ' · Tack';
+      readOnly = board.role === 'viewer';
+      find('#role').textContent = board.role;
+      find('#share').hidden = board.role !== 'owner';
+      create.hidden = readOnly;
+    } else {
+      await loadInvitations();
     }
     const items = await api(collection);
     const cards = insideBoard ? await api('boards/' + selected + '/cards') : [];
     const groups = Map.groupBy(cards, card => card.list_id);
     items.forEach(item => tile(item, groups.get(item.id) || []));
-    notice.textContent = items.length ? '' : 'Create your first ' + kind + ' to get started.';
+    notice.textContent = items.length ? '' : readOnly ? 'No lists yet.' : 'Create your first ' + kind + ' to get started.';
     create.disabled = false;
     if (insideBoard) grid.scrollLeft = operation === 'Create' && !cardList ? grid.scrollWidth : scroll;
     operation = null;
@@ -210,6 +236,11 @@ async function load() {
 window.addEventListener('pageshow', load);
 window.addEventListener('pagehide', () => {
   dialog.close();
+  find('#sharing').close();
+  find('#requests').replaceChildren();
+  find('#members').replaceChildren();
+  find('#inbox').hidden = true;
+  find('#share').hidden = true;
   input.value = '';
   description.value = '';
   due.value = '';
@@ -400,3 +431,93 @@ function addItemRow(item) {
   if (!item) text.focus();
 }
 addItem.onclick = () => addItemRow();
+
+function memberLine(text) {
+  const row = document.createElement('div');
+  row.className = 'member-line';
+  const label = document.createElement('span');
+  label.textContent = text;
+  row.append(label);
+  return row;
+}
+
+function actionButton(label, action, status) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      await action();
+    } catch (error) {
+      status.textContent = error.message;
+      button.disabled = false;
+    }
+  };
+  return button;
+}
+
+async function loadInvitations() {
+  const invitations = await api('boards/invitations');
+  const requests = find('#requests');
+  requests.replaceChildren();
+  find('#inbox').hidden = !invitations.length;
+  for (const invite of invitations) {
+    const row = memberLine(invite.inviter + ' invited you to “' + invite.title + '” as ' + invite.role);
+    for (const label of ['Accept', 'Decline']) {
+      row.append(actionButton(label, async () => {
+        await api('boards/invitations/' + invite.id, 'POST', { decision: label.toLowerCase() });
+        await load();
+      }, notice));
+    }
+    requests.append(row);
+  }
+}
+
+const sharing = find('#sharing');
+const memberPath = 'boards/' + selected + '/members';
+const shareStatus = find('#share-status');
+
+async function loadMembers() {
+  const members = await api(memberPath);
+  find('#members').replaceChildren();
+  for (const member of members) {
+    const row = memberLine(member.email + ' · ' + member.role + (member.accepted ? '' : ' · Pending'));
+    const label = member.accepted ? 'Remove' : 'Revoke';
+    row.append(actionButton(label, async () => {
+      if (!confirm(label + ' access for ' + member.email + '?')) return;
+      await api(memberPath + '/' + member.id, 'DELETE');
+      shareStatus.textContent = member.accepted ? 'Member removed.' : 'Invitation revoked.';
+      await loadMembers();
+    }, shareStatus));
+    find('#members').append(row);
+  }
+}
+
+find('#share').onclick = async () => {
+  find('#sharing form').reset();
+  find('#members').replaceChildren();
+  shareStatus.textContent = '';
+  sharing.showModal();
+  try {
+    await loadMembers();
+  } catch (error) {
+    shareStatus.textContent = error.message;
+  }
+};
+find('#close-share').onclick = () => sharing.close();
+find('#sharing form').onsubmit = async event => {
+  event.preventDefault();
+  find('#invite').disabled = true;
+  try {
+    const email = find('#invite-email').value.trim();
+    await api(memberPath, 'POST', { email, role: find('#access').value });
+    shareStatus.textContent = 'Invitation sent to their Tack dashboard.';
+    event.target.reset();
+    await loadMembers();
+  } catch (error) {
+    shareStatus.textContent = error.message;
+  } finally {
+    find('#invite').disabled = false;
+  }
+};

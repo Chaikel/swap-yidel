@@ -56,3 +56,13 @@ CREATE TABLE IF NOT EXISTS sessions (
   expires_at INTEGER NOT NULL
 ) STRICT;
 CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires_at);
+
+CREATE TABLE IF NOT EXISTS board_members (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  board_id INTEGER NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK (role IN ('editor','viewer')),
+  accepted INTEGER NOT NULL DEFAULT 0 CHECK (accepted IN (0,1)),
+  UNIQUE(board_id, user_id)
+) STRICT;
+CREATE INDEX IF NOT EXISTS member_boards ON board_members(user_id, accepted);

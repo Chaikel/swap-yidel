@@ -40,3 +40,19 @@ Tests use memory or temporary files.
 Passwords are hashed with bcrypt. Sessions expire after seven days or when you log out.
 This lab runs on localhost. Before a public deployment, configure HTTPS and secure cookies,
 add rate limiting to account endpoints and review duplicate email responses.
+
+## Sharing a board
+
+Open a board you own and select Share. Enter the email of a registered Tack user
+and choose Viewer or Editor. This creates an in-app invitation. No email is sent.
+The recipient opens or refreshes My boards to accept or decline. Pending
+invitations grant no board access.
+
+- Owners control sharing, board names and board deletion. Use Share to revoke a
+  pending invitation or remove a member.
+- Editors can manage lists and cards, including deleting them.
+- Viewers can read the board and open card details.
+
+For local testing, use separate browser profiles for two accounts on the same
+Tack server. Refresh to see changes made by the other account. The default
+localhost address only works on the computer running Tack.

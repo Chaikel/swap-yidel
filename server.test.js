@@ -236,3 +236,51 @@ test('moves preserve order and reject foreign boards, users and stale targets', 
   assert.deepEqual(order(), [1, 3, 2]);
   assert.equal(db.prepare('SELECT position FROM cards WHERE id = 1').get().position, 0);
 });
+
+test('invitations require consent and enforce roles and revocation', async t => {
+  const db = require('./database')(':memory:');
+  app.locals.db = db;
+  t.after(() => db.close());
+  const { sessionKey } = require('./auth');
+  for (const id of [1, 2, 3]) {
+    db.prepare('INSERT INTO users VALUES (?, ?, ?)').run(id, id + '@example.org', 'test');
+    const key = sessionKey({ headers: { cookie: 'tack=' + id } });
+    db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(key, id, Date.now() + 60000);
+  }
+  db.exec("INSERT INTO boards VALUES (1,1,'Shared'), (2,1,'Private')");
+  function call(user, path, method = 'GET', data) {
+    return fetch(url + '/api/boards/' + path, {
+      method, headers: { cookie: 'tack=' + user, 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+  }
+  const invite = (email, role) => call(1, '1/members', 'POST', { email, role });
+  const reply = (user, id, decision) => call(user, 'invitations/' + id, 'POST', { decision });
+  assert.equal((await invite('1@example.org', 'editor')).status, 400);
+  assert.equal((await invite('2@example.org', 'owner')).status, 400);
+  assert.equal((await invite('missing@example.org', 'editor')).status, 404);
+  const { id } = await (await invite('2@example.org', 'viewer')).json();
+  assert.equal((await invite('2@example.org', 'editor')).status, 409);
+  assert.equal((await call(2, '1')).status, 404);
+  assert.equal((await reply(3, id, 'accept')).status, 404);
+  assert.equal((await reply(2, id, 'decline')).status, 204);
+  assert.equal((await reply(2, id, 'accept')).status, 404);
+  for (const [user, role] of [[2, 'viewer'], [3, 'editor']]) {
+    const invitation = await (await invite(user + '@example.org', role)).json();
+    assert.equal((await reply(user, invitation.id, 'accept')).status, 204);
+    assert.equal((await reply(user, invitation.id, 'decline')).status, 404);
+    assert.equal((await call(user, '1')).status, 200);
+    assert.equal((await call(user, '2')).status, 404);
+    assert.equal((await call(user, '1/members', 'POST', {})).status, 403);
+    assert.equal((await call(user, '1', 'DELETE')).status, 403);
+    assert.equal((await call(user, '1', 'PATCH', { title: 'Other' })).status, 403);
+    const created = await call(user, '1/lists', 'POST', { title: 'Today' });
+    assert.equal(created.status, role === 'viewer' ? 403 : 201);
+  }
+  assert.equal((await call(3, '1/lists/1/cards', 'POST', { title: 'Report' })).status, 201);
+  assert.equal((await call(2, '1/lists/1/cards/1', 'DELETE')).status, 403);
+  assert.equal((await call(2, '1/cards')).status, 200);
+  const members = await (await call(1, '1/members')).json();
+  assert.equal((await call(1, '1/members/' + members[1].id, 'DELETE')).status, 204);
+  assert.equal((await call(3, '1/cards')).status, 404);
+});
