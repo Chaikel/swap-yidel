@@ -49,3 +49,10 @@ CREATE TABLE IF NOT EXISTS checklist_items (
 ) STRICT;
 
 CREATE INDEX IF NOT EXISTS items_by_card ON checklist_items(card_id, position);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL
+) STRICT;
+CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires_at);

@@ -40,3 +40,14 @@ button:disabled { opacity: .65; }
   h2 { font-size: 34px; }
   section p, .paper { display: none; }
 }
+
+[hidden] { display: none; }
+a { color: inherit; font-weight: 600; }
+header { display: flex; align-items: center; gap: 20px; padding: 20px 7vw; background: #173f36; color: #fff9e9; }
+header strong { font: bold 32px Georgia; margin-right: auto; }
+header span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+header form { margin: 0; padding: 0; width: auto; flex-shrink: 0; }
+header button { margin: 0; padding: 8px 16px; }
+.boards { display: block; min-height: auto; padding: 8vh 7vw; }
+.boards h1 { font-size: 44px; }
+.boards h1::after { display: none; }
