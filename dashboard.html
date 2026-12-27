@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/yb.png">
   <title>My boards · Tack</title>
   <link rel="stylesheet" href="/style.css">
   <script defer src="/dashboard.js"></script>
@@ -11,7 +12,10 @@
 </head>
 <body>
   <header>
-    <strong>Tack</strong>
+    <a class="brand" href="/dashboard" aria-label="Tack home">
+      <img class="seal" src="/yb.png" alt="Yidel Brown" width="52" height="52">
+      <strong>Tack</strong>
+    </a>
     <span id="live-state" aria-live="polite">Connecting</span>
     <span id="identity"></span>
     <form method="post" action="/logout"><button>Log out</button></form>
