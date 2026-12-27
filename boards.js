@@ -1,3 +1,4 @@
+const { visibleBoards, ownerOnly, teamRoutes } = require('./members');
 const { validChecklist, checklistItem } = require('./checklist');
 const { validLabels, saveCard } = require('./labels');
 const router = require('express').Router();
@@ -13,40 +14,45 @@ function validateTitle(req, res, next) {
 
 router.get('/', (req, res) => {
   const db = req.app.locals.db;
-  res.json(db.prepare('SELECT id, title FROM boards WHERE owner_id = ? ORDER BY id DESC')
-    .all(req.user.id));
+  res.json(db.prepare(visibleBoards + ' ORDER BY b.id DESC')
+    .all({ user: req.user.id }));
 });
 
 router.post('/', validateTitle, (req, res) => {
   const db = req.app.locals.db;
   const board = db.prepare('INSERT INTO boards (owner_id, title) VALUES (?, ?) RETURNING id, title')
     .get(req.user.id, req.title);
-  res.status(201).json(board);
+  res.status(201).json({ ...board, role: 'owner' });
 });
 
 router.param('id', (req, res, next, id) => {
   const db = req.app.locals.db;
-  req.board = db.prepare('SELECT id, title FROM boards WHERE id = ? AND owner_id = ?')
-    .get(id, req.user.id);
+  req.board = db.prepare(visibleBoards + ' AND b.id = :id')
+    .get({ user: req.user.id, id });
   if (!req.board) return res.status(404).json({ error: 'Board unavailable.' });
+  if (req.board.role === 'viewer' && !['GET', 'HEAD'].includes(req.method)) {
+    return res.status(403).json({ error: 'This board is read-only.' });
+  }
   next();
 });
 
+teamRoutes(router);
+
 router.get('/:id', (req, res) => res.json(req.board));
 
-router.patch('/:id', validateTitle, (req, res) => {
+router.patch('/:id', ownerOnly, validateTitle, (req, res) => {
   req.app.locals.db.prepare('UPDATE boards SET title = ? WHERE id = ? AND owner_id = ?')
     .run(req.title, req.board.id, req.user.id);
   res.json({ id: req.board.id, title: req.title });
 });
 
-router.delete('/:id', (req, res) => {
+router.delete('/:id', ownerOnly, (req, res) => {
   req.app.locals.db.prepare('DELETE FROM boards WHERE id = ? AND owner_id = ?')
     .run(req.board.id, req.user.id);
   res.sendStatus(204);
 });
 
-// The :id parameter above checks board ownership before any list query.
+// The :id parameter above checks board access before any list query.
 router.get('/:id/lists', (req, res) => {
   const db = req.app.locals.db;
   res.json(db.prepare('SELECT id, title FROM lists WHERE board_id = ? ORDER BY position, id')
