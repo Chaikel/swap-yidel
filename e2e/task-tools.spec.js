@@ -83,3 +83,16 @@ test('my tasks, cross-board search, calendar and mobile controls retain navigati
  await page.getByRole('link',{name:'Assigned card'}).click();
  await expect(page.getByLabel('Card title')).toHaveValue('Assigned card');
 });
+test('calendar month navigation crosses the year boundary in both directions',async({page})=>{
+ await page.clock.setFixedTime(new Date(2026,11,15,12));
+ await login(page,'calendar-year@example.org');
+ await page.goto('/dashboard');
+ await page.getByRole('button',{name:'Calendar',exact:true}).click();
+ const month=(year,index)=>page.evaluate(([y,m])=>new Date(y,m,1).toLocaleDateString(undefined,{month:'long',year:'numeric'}),[year,index]);
+ const heading=page.locator('.task-results-heading h2');
+ await expect(heading).toHaveText(await month(2026,11));
+ await page.getByRole('button',{name:'Next month'}).click();
+ await expect(heading).toHaveText(await month(2027,0));
+ await page.getByRole('button',{name:'Previous month'}).click();
+ await expect(heading).toHaveText(await month(2026,11));
+});

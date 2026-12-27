@@ -12,6 +12,7 @@ app.post('/api/register', register);
 require('./auth').routes(app);
 app.use('/api/tasks', require('./auth').requireUser, require('./tasks').explorer);
 app.use('/api/notifications', require('./auth').requireUser, require('./notifications'));
+app.use('/api/chat', require('./auth').requireUser, require('./chat'));
 app.use('/api/boards', require('./auth').requireUser, watchChanges, require('./boards'));
 app.use((err, req, res, next) => {
   const status = err.status === 400 || err.status === 413 ? err.status : 500;
@@ -28,7 +29,7 @@ if (require.main === module) {
   });
   app.locals.publish = attachLive(server, db);
   const stopRepeats = startRepeats(db, board => {
-    app.locals.publish(boardAudience(db, board), { type: 'content', board });
+    app.locals.publish(new Set(boardAudience(db, board)), { type: 'content', board });
   });
   server.on('close', () => { stopRepeats(); db.close(); });
 }
