@@ -1,3 +1,4 @@
+const { validLabels, saveCard } = require('./labels');
 const router = require('express').Router();
 
 function validateTitle(req, res, next) {
@@ -80,12 +81,21 @@ router.delete('/:id/lists/:listId', (req, res) => {
 
 router.get('/:id/cards', (req, res) => {
   const db = req.app.locals.db;
-  res.json(db.prepare(`
+  const cards = db.prepare(`
     SELECT cards.id, cards.list_id, cards.title, cards.description, cards.due_date
     FROM cards JOIN lists ON lists.id = cards.list_id
     WHERE lists.board_id = ?
     ORDER BY cards.list_id, cards.position, cards.id
-  `).all(req.board.id));
+  `).all(req.board.id);
+  const labels = db.prepare(`
+    SELECT labels.card_id, labels.name, labels.color FROM labels
+    JOIN cards ON cards.id = labels.card_id JOIN lists ON lists.id = cards.list_id
+    WHERE lists.board_id = ? ORDER BY labels.id
+  `).all(req.board.id);
+  const byId = new Map(cards.map(card => [card.id, card]));
+  for (const card of cards) card.labels = [];
+  for (const { card_id, name, color } of labels) byId.get(card_id).labels.push({ name, color });
+  res.json(cards);
 });
 
 const cardPath = '/:id/lists/:listId/cards';
@@ -97,7 +107,10 @@ function validDate(value) {
 }
 
 function validateDetails(req, res, next) {
-  const { description, due_date } = req.body;
+  const { description, due_date, labels } = req.body;
+  if (labels !== undefined && !validLabels(labels)) {
+    return res.status(400).json({ error: 'Use up to 8 distinct labels with a color and a name of 1–32 characters.' });
+  }
   if (due_date !== undefined && due_date !== null && !validDate(due_date)) {
     return res.status(400).json({ error: 'Choose a valid calendar date.' });
   }
@@ -110,14 +123,14 @@ function validateDetails(req, res, next) {
 
 router.post(cardPath, validateTitle, validateDetails, (req, res) => {
   const db = req.app.locals.db;
-  const card = db.prepare(`
+  const card = saveCard(db, req.body.labels, () => db.prepare(`
     INSERT INTO cards (list_id, title, description, due_date, position)
     SELECT lists.id, ?, ?, ?, COALESCE(MAX(cards.position), -1) + 1
     FROM lists LEFT JOIN cards ON lists.id = cards.list_id
     WHERE lists.board_id = ? AND lists.id = ?
     GROUP BY lists.id
     RETURNING id, list_id, title, description, due_date
-  `).get(req.title, req.body.description ?? '', req.body.due_date ?? null, req.board.id, req.params.listId);
+  `).get(req.title, req.body.description ?? '', req.body.due_date ?? null, req.board.id, req.params.listId));
   if (!card) return res.status(404).json({ error: 'List unavailable.' });
   res.status(201).json(card);
 });
@@ -127,12 +140,12 @@ const cardFilter = `WHERE id = ? AND list_id = ?
 
 router.patch(cardPath + '/:cardId', validateTitle, validateDetails, (req, res) => {
   const db = req.app.locals.db;
-  const card = db.prepare(`
+  const card = saveCard(db, req.body.labels, () => db.prepare(`
     UPDATE cards SET title = ?, description = COALESCE(?, description),
       due_date = CASE WHEN ? THEN ? ELSE due_date END
     ${cardFilter} RETURNING id, list_id, title, description, due_date
   `).get(req.title, req.body.description ?? null, Number(Object.hasOwn(req.body, 'due_date')),
-    req.body.due_date ?? null, req.params.cardId, req.params.listId, req.board.id);
+    req.body.due_date ?? null, req.params.cardId, req.params.listId, req.board.id));
   if (!card) return res.status(404).json({ error: 'Card unavailable.' });
   res.json(card);
 });
