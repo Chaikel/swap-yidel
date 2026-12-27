@@ -107,15 +107,16 @@ async function calendarCard(page,email,due_date){
 }
 const openCalendar=async(page,board)=>{await page.goto('/dashboard?board='+board.id);await page.getByRole('button',{name:'Calendar',exact:true}).click();};
 const day=(page,key)=>page.locator('.task-day').filter({has:page.locator(`time[datetime="${key}"]`)});
+const saved=page=>page.waitForResponse(response=>response.url().endsWith('/due-date')&&response.ok());
 const movable=(page,key)=>day(page,key).getByRole('link',{name:'Movable card',exact:true});
 test('calendar cards change due date by drag and keyboard, including across months',async({page})=>{
  const board=await calendarCard(page,'calendar-move@example.org','2026-12-16');
  await openCalendar(page,board);
- await movable(page,'2026-12-16').dragTo(day(page,'2026-12-23'));
+ await Promise.all([saved(page),movable(page,'2026-12-16').dragTo(day(page,'2026-12-23'))]);
  await expect(movable(page,'2026-12-23')).toBeVisible();
  await expect(page.locator('.drop-day,.dragging')).toHaveCount(0);
  await openCalendar(page,board);
- await movable(page,'2026-12-23').dragTo(day(page,'2027-01-02'));
+ await Promise.all([saved(page),movable(page,'2026-12-23').dragTo(day(page,'2027-01-02'))]);
  await expect(movable(page,'2027-01-02')).toBeFocused();
  await openCalendar(page,board);
  await movable(page,'2027-01-02').press('Alt+ArrowUp');
@@ -126,7 +127,12 @@ test('calendar cards change due date by drag and keyboard, including across mont
  await expect(movable(page,'2027-01-03')).toBeFocused();
  const heading=await page.evaluate(()=>new Date(2027,0,1).toLocaleDateString(undefined,{month:'long',year:'numeric'}));
  await expect(page.locator('.task-results-heading h2')).toHaveText(heading);
+ await page.route('**/due-date',async route=>{await new Promise(done=>setTimeout(done,300));await route.continue();});
+ for(let i=0;i<4;i++) await page.keyboard.press('Alt+ArrowLeft');
+ await expect(movable(page,'2026-12-30')).toBeFocused();
  await expect(page).toHaveURL(new RegExp('board='+board.id));
+ await expect.poll(async()=>(await(await page.request.get('/api/tasks?view=calendar')).json())[0].due_date).toBe('2026-12-30');
+ await expect(movable(page,'2026-12-30')).toBeFocused();
 });
 test('a failed calendar move goes back and viewers cannot move cards',async({page,browser,baseURL})=>{
  const board=await calendarCard(page,'calendar-owner@example.org','2026-12-16');

@@ -203,34 +203,49 @@ const taskTools = (() => {
     dropDay?.classList.add('drop-day');
   }
   const monthOf = key => { const [year,number] = key.split('-').map(Number); return new Date(year,number-1,1); };
-  async function changeDate(card, date, follow) {
-    if (pane.inert || card.due_date === date) return;
-    const previous = card.due_date;
-    const previousMonth = month;
-    const show = () => {
-      if (view !== 'calendar') return;
-      renderExplorer();
-      pane.querySelector('[data-card="'+card.id+'"]')?.focus();
-    };
+  const focusCard = card => pane.querySelector('[data-card="'+card.id+'"]')?.focus();
+  function showMoved(card) {
+    if (view !== 'calendar') return;
+    renderExplorer();
+    focusCard(card);
+  }
+  const unsavedDates = new Map();
+  let savingDates = false;
+  function changeDate(card, date, follow) {
+    if (card.due_date === date) return;
+    if (!unsavedDates.has(card)) unsavedDates.set(card,{ date:card.due_date, month });
     loadVersion++; // Discard reads that started before this change.
     notice.textContent = '';
     card.due_date = date;
     if (follow) month = monthOf(date);
-    show();
-    pane.inert = true;
+    showMoved(card);
+    if (!savingDates) saveDates();
+  }
+  // Save in order. Moves made while saving are kept, and only the latest date is sent.
+  async function saveDates() {
+    savingDates = true;
     let problem = '';
-    try {
-      await api('boards/'+card.board_id+'/lists/'+card.list_id+'/cards/'+card.id+'/due-date','PATCH',{ due_date:date });
-    } catch (error) {
-      problem = error.message;
-      card.due_date = previous;
-      month = previousMonth;
+    let last;
+    while (unsavedDates.size) {
+      const [card,saved] = unsavedDates.entries().next().value;
+      const date = card.due_date;
+      last = card;
+      try {
+        if (date !== saved.date) await api('boards/'+card.board_id+'/lists/'+card.list_id+'/cards/'+card.id+'/due-date','PATCH',{ due_date:date });
+        saved.date = date;
+        if (card.due_date === date) unsavedDates.delete(card);
+      } catch (error) {
+        problem = error.message;
+        card.due_date = saved.date;
+        month = saved.month;
+        unsavedDates.delete(card);
+        showMoved(card);
+      }
     }
-    pane.inert = false;
-    show();
+    savingDates = false;
     if (view === 'calendar') {
       await refreshExplorer(true);
-      if (view === 'calendar' && document.activeElement === document.body) pane.querySelector('[data-card="'+card.id+'"]')?.focus();
+      if (view === 'calendar' && document.activeElement === document.body) focusCard(last);
     }
     if (problem) notice.textContent = problem;
   }
@@ -300,7 +315,7 @@ const taskTools = (() => {
     if(view==='calendar') showCalendar(found); else showList(found);
   }
   async function refreshExplorer(quiet=false) {
-    if(dragging || pane.inert) return refreshBoard();
+    if(dragging || savingDates) return refreshBoard();
     const version=++loadVersion;
     const current=view;
     if(!quiet) pane.textContent='Loading tasks…';
