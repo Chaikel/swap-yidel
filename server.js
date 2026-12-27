@@ -1,3 +1,4 @@
+const { attachLive, watchChanges } = require('./live');
 const { register } = require('./register');
 const openDatabase = require('./database');
 const parsePort = require('./port');
@@ -8,7 +9,7 @@ const app = express();
 app.use(express.json({ limit: '48kb' }));
 app.post('/api/register', register);
 require('./auth').routes(app);
-app.use('/api/boards', require('./auth').requireUser, require('./boards'));
+app.use('/api/boards', require('./auth').requireUser, watchChanges, require('./boards'));
 app.use((err, req, res, next) => {
   const status = err.status === 400 || err.status === 413 ? err.status : 500;
   res.status(status).json({ error: status === 500 ? 'Request failed.' : 'Invalid request.' });
@@ -22,6 +23,7 @@ if (require.main === module) {
   const server = app.listen(port, '127.0.0.1', () => {
     console.log(`Tack is running at http://127.0.0.1:${port}`);
   });
+  app.locals.publish = attachLive(server, db);
   server.on('close', () => db.close());
 }
 
