@@ -81,7 +81,7 @@ router.delete('/:id/lists/:listId', (req, res) => {
 router.get('/:id/cards', (req, res) => {
   const db = req.app.locals.db;
   res.json(db.prepare(`
-    SELECT cards.id, cards.list_id, cards.title, cards.description
+    SELECT cards.id, cards.list_id, cards.title, cards.description, cards.due_date
     FROM cards JOIN lists ON lists.id = cards.list_id
     WHERE lists.board_id = ?
     ORDER BY cards.list_id, cards.position, cards.id
@@ -90,8 +90,17 @@ router.get('/:id/cards', (req, res) => {
 
 const cardPath = '/:id/lists/:listId/cards';
 
-function validateDescription(req, res, next) {
-  const { description } = req.body;
+function validDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false;
+  const date = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function validateDetails(req, res, next) {
+  const { description, due_date } = req.body;
+  if (due_date !== undefined && due_date !== null && !validDate(due_date)) {
+    return res.status(400).json({ error: 'Choose a valid calendar date.' });
+  }
   if (description !== undefined &&
       (typeof description !== 'string' || description.length > 2000 || description.includes('\0'))) {
     return res.status(400).json({ error: 'Use up to 2,000 characters of plain text.' });
@@ -99,16 +108,16 @@ function validateDescription(req, res, next) {
   next();
 }
 
-router.post(cardPath, validateTitle, validateDescription, (req, res) => {
+router.post(cardPath, validateTitle, validateDetails, (req, res) => {
   const db = req.app.locals.db;
   const card = db.prepare(`
-    INSERT INTO cards (list_id, title, description, position)
-    SELECT lists.id, ?, ?, COALESCE(MAX(cards.position), -1) + 1
+    INSERT INTO cards (list_id, title, description, due_date, position)
+    SELECT lists.id, ?, ?, ?, COALESCE(MAX(cards.position), -1) + 1
     FROM lists LEFT JOIN cards ON lists.id = cards.list_id
     WHERE lists.board_id = ? AND lists.id = ?
     GROUP BY lists.id
-    RETURNING id, list_id, title, description
-  `).get(req.title, req.body.description ?? '', req.board.id, req.params.listId);
+    RETURNING id, list_id, title, description, due_date
+  `).get(req.title, req.body.description ?? '', req.body.due_date ?? null, req.board.id, req.params.listId);
   if (!card) return res.status(404).json({ error: 'List unavailable.' });
   res.status(201).json(card);
 });
@@ -116,12 +125,14 @@ router.post(cardPath, validateTitle, validateDescription, (req, res) => {
 const cardFilter = `WHERE id = ? AND list_id = ?
   AND list_id IN (SELECT id FROM lists WHERE board_id = ?)`;
 
-router.patch(cardPath + '/:cardId', validateTitle, validateDescription, (req, res) => {
+router.patch(cardPath + '/:cardId', validateTitle, validateDetails, (req, res) => {
   const db = req.app.locals.db;
   const card = db.prepare(`
-    UPDATE cards SET title = ?, description = COALESCE(?, description)
-    ${cardFilter} RETURNING id, list_id, title, description
-  `).get(req.title, req.body.description ?? null, req.params.cardId, req.params.listId, req.board.id);
+    UPDATE cards SET title = ?, description = COALESCE(?, description),
+      due_date = CASE WHEN ? THEN ? ELSE due_date END
+    ${cardFilter} RETURNING id, list_id, title, description, due_date
+  `).get(req.title, req.body.description ?? null, Number(Object.hasOwn(req.body, 'due_date')),
+    req.body.due_date ?? null, req.params.cardId, req.params.listId, req.board.id);
   if (!card) return res.status(404).json({ error: 'Card unavailable.' });
   res.json(card);
 });

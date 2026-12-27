@@ -151,3 +151,20 @@ dialog input { margin-top: 6px; }
   font: 400 14px/1.5 system-ui;
   margin-top: 6px;
 }
+
+#date-field { margin: 18px 0; }
+#date-field input { width: auto; max-width: 100%; padding: 8px; margin-right: 6px; }
+#clear-date { background: transparent; color: inherit; border: none; text-decoration: underline; padding: 8px; }
+.stack time {
+  display: block;
+  width: fit-content;
+  margin-top: 10px;
+  border-radius: 4px;
+  padding: 3px 7px;
+  font: 600 12px/1.5 system-ui;
+  background: #e2eee8;
+  color: #174534;
+}
+.stack time[data-state="Overdue"] { background: #ffe3dc; color: #902d17; }
+.stack time[data-state="Due today"] { background: #ffde82; color: #533900; }
+.stack time[data-state="Due soon"] { background: #fff1cc; color: #704c00; }

@@ -155,10 +155,10 @@ test('card changes require the correct owner, board and list', async t => {
     INSERT INTO boards VALUES (1,1,'School'), (2,1,'Home');
     INSERT INTO lists VALUES (1,1,'Today',0), (2,1,'Tomorrow',1);
   `);
-  function request(user, path, method = 'GET', title, description) {
+  function request(user, path, method = 'GET', title, description, due_date) {
     return fetch(url + '/api/boards/' + path, {
       method, headers: { cookie: 'tack=' + user, 'Content-Type': 'application/json' },
-      body: title === undefined ? undefined : JSON.stringify({ title, description }),
+      body: title === undefined ? undefined : JSON.stringify({ title, description, due_date }),
     });
   }
   const path = '1/lists/1/cards';
@@ -167,7 +167,7 @@ test('card changes require the correct owner, board and list', async t => {
   assert.equal((await request(1, path, 'POST', ' ')).status, 400);
   assert.equal((await request(2, path, 'POST', 'Other')).status, 404);
   assert.equal((await request(1, '2/lists/1/cards', 'POST', 'Other')).status, 404);
-  const card = await (await request(1, path, 'POST', ' Essay ', 'Draft\nOutline')).json();
+  const card = await (await request(1, path, 'POST', ' Essay ', 'Draft\nOutline', '2028-02-29')).json();
   assert.equal(card.title, 'Essay');
   assert.equal(card.description, 'Draft\nOutline');
   const editPath = path + '/' + card.id;
@@ -177,6 +177,10 @@ test('card changes require the correct owner, board and list', async t => {
   assert.equal((await request(2, editPath, 'PATCH', 'Essay', 'Other')).status, 404);
   const edited = await (await request(1, editPath, 'PATCH', 'Essay')).json();
   assert.equal(edited.description, card.description);
+  assert.equal(edited.due_date, '2028-02-29');
+  for (const date of ['2027-02-29', '2026-04-31', 'bad', '2026-13-01', 123]) {
+    assert.equal((await request(1, editPath, 'PATCH', 'Essay', undefined, date)).status, 400);
+  }
   for (const method of ['PATCH', 'DELETE']) {
     for (const [user, route] of [[2, path], [1, '2/lists/1/cards'], [1, '1/lists/2/cards']]) {
       const result = await request(user, route + '/' + card.id, method, 'Other');
