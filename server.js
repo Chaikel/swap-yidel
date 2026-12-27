@@ -9,6 +9,7 @@ const app = express();
 app.use(express.json({ limit: '48kb' }));
 app.post('/api/register', register);
 require('./auth').routes(app);
+app.use('/api/notifications', require('./auth').requireUser, require('./notifications'));
 app.use('/api/boards', require('./auth').requireUser, watchChanges, require('./boards'));
 app.use((err, req, res, next) => {
   const status = err.status === 400 || err.status === 413 ? err.status : 500;

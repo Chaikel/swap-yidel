@@ -85,3 +85,15 @@ reconnects and fetches current data.
 An open card editor keeps its draft and defers board refresh until closed.
 Concurrent edits to the same card are not merged. The last save wins.
 This local setup runs one Node process and keeps connections in memory.
+
+## Notifications
+
+The bell shows the unread count and the 50 most recent alerts. Invitations,
+new assignments and comments from other members of your boards arrive live.
+Your own actions do not generate alerts for you. Opening the panel leaves alerts
+unread. Follow a link to mark it read and open the invitation, card or comment
+thread. You can also mark one or all as read. The count syncs between tabs
+and stays in SQLite when you sign out.
+
+Resolved invitations, removed assignments and deleted comments disappear
+from the panel. Removing board access clears that board's notifications.

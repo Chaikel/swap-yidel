@@ -370,3 +370,51 @@ test('comments enforce board access, authorship and card deletion', async t => {
   db.exec('DELETE FROM cards WHERE id = 1');
   assert.equal(db.prepare('SELECT count(*) AS n FROM comments').get().n, 0);
 });
+
+test('notifications are private, skip self and duplicate events, and follow access changes', async t => {
+  const db = require('./database')(':memory:');
+  app.locals.db = db;
+  t.after(() => db.close());
+  const { sessionKey } = require('./auth');
+  for (const id of [1, 2, 3]) {
+    db.prepare('INSERT INTO users VALUES (?, ?, ?)').run(id, id + '@example.org', 'test');
+    const key = sessionKey({ headers: { cookie: 'tack=' + id } });
+    db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(key, id, Date.now() + 60000);
+  }
+  db.exec("INSERT INTO boards VALUES(1,1,'Lab'); INSERT INTO lists VALUES(1,1,'Next',0)");
+  function call(user, path, method = 'GET', data) {
+    return fetch(url + '/api/' + path, {
+      method, headers: { cookie: 'tack=' + user, 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+  }
+  const inbox = async id => (await call(id, 'notifications')).json();
+  assert.equal((await call(0, 'notifications')).status, 401);
+  for (const id of [2, 3]) {
+    await call(1, 'boards/1/members', 'POST', { email: id + '@example.org', role: 'editor' });
+    assert.equal((await inbox(id)).items[0].kind, 'invite');
+  }
+  await call(2, 'boards/invitations/1', 'POST', { decision: 'accept' });
+  assert.equal((await inbox(2)).unread, 0);
+  const path = 'boards/1/lists/1/cards';
+  const fields = { title: 'Demo', assignees: [1, 2] };
+  await call(1, path, 'POST', fields);
+  await call(1, path + '/1', 'PATCH', fields);
+  await call(1, 'boards/1/cards/1/comments', 'POST', { body: 'Ready?' });
+  const alerts = await inbox(2);
+  assert.deepEqual(alerts.items.map(item => item.kind), ['comment', 'assignment']);
+  assert.equal(alerts.unread, 2);
+  assert.equal((await inbox(1)).unread, 0);
+  assert.equal((await inbox(3)).unread, 1);
+  const read = 'notifications/' + alerts.items[0].id + '/read';
+  assert.equal((await call(3, read, 'PATCH')).status, 404);
+  assert.equal((await call(2, read, 'PATCH')).status, 204);
+  assert.equal((await inbox(2)).unread, 1);
+  await call(2, 'notifications/all/read', 'PATCH');
+  assert.equal((await inbox(2)).unread, 0);
+  assert.equal((await inbox(3)).unread, 1);
+  await call(1, 'boards/1/members/1', 'DELETE');
+  assert.deepEqual((await inbox(2)).items, []);
+  await call(3, 'boards/invitations/2', 'POST', { decision: 'decline' });
+  assert.equal((await inbox(3)).unread, 0);
+});

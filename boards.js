@@ -162,7 +162,7 @@ function validateDetails(req, res, next) {
 
 router.post(cardPath, validateTitle, validateDetails, (req, res) => {
   const db = req.app.locals.db;
-  const card = saveCard(db, req.body, () => db.prepare(`
+  const card = saveCard(db, req.body, req.user.id, () => db.prepare(`
     INSERT INTO cards (list_id, title, description, due_date, position)
     SELECT lists.id, ?, ?, ?, COALESCE(MAX(cards.position), -1) + 1
     FROM lists LEFT JOIN cards ON lists.id = cards.list_id
@@ -179,7 +179,7 @@ const cardFilter = `WHERE id = ? AND list_id = ?
 
 router.patch(cardPath + '/:cardId', validateTitle, validateDetails, (req, res) => {
   const db = req.app.locals.db;
-  const card = saveCard(db, req.body, () => db.prepare(`
+  const card = saveCard(db, req.body, req.user.id, () => db.prepare(`
     UPDATE cards SET title = ?, description = COALESCE(?, description),
       due_date = CASE WHEN ? THEN ? ELSE due_date END
     ${cardFilter} RETURNING id, list_id, title, description, due_date

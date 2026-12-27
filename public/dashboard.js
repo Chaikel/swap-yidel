@@ -46,6 +46,7 @@ async function api(path, method = 'GET', title) {
     location.replace('/login');
     throw new Error('Please sign in again.');
   }
+  if (response.ok && method !== 'GET' && path.startsWith('boards/')) refreshAlerts();
   if (response.status === 204) return;
   const data = await response.json();
   if (!response.ok) throw new Error(data.error);
@@ -293,6 +294,7 @@ async function renderBoard() {
     create.disabled = false;
     if (insideBoard) grid.scrollLeft = operation === 'Create' && !cardList ? grid.scrollWidth : scroll;
     if (!dialog.open) operation = null;
+    if (insideBoard) openLinkedCard(cards);
   } catch (error) {
     if (error.message === 'Board unavailable.') clearBoard();
     notice.textContent = error.message;
