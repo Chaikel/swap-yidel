@@ -105,3 +105,40 @@ test('manage ordered lists and confirm deletion', async ({ page }) => {
   await page.locator('#save').click();
   await expect(titles).toHaveText(['In progress', 'Done']);
 });
+
+test('create, edit and delete cards without disturbing neighboring cards', async ({ page }) => {
+  const data = { email: 'cards@example.org', password: 'sample test password' };
+  await page.request.post('/api/register', { data });
+  await page.request.post('/api/login', { data });
+  const post = async (path, title) => {
+    const response = await page.request.post(path, { data: { title } });
+    return response.json();
+  };
+  const board = await post('/api/boards', 'Projects');
+  const path = '/api/boards/' + board.id + '/lists';
+  await post(path, 'Today');
+  await post(path, 'Later');
+  await page.goto('/dashboard?board=' + board.id);
+  const today = page.locator('article').first();
+  const later = page.locator('article').last();
+  const save = async title => {
+    await page.getByLabel('Card title').fill(title);
+    await page.locator('#save').click();
+    await expect(today.getByText(title, { exact: true })).toBeVisible();
+  };
+  for (const name of ['Write draft', 'Review']) {
+    await today.getByText('+ Add card').click();
+    await save(name);
+  }
+  await today.getByText('Write draft').click();
+  await save('Write report');
+  await page.reload();
+  await expect(today.locator('.stack button:first-child')).toHaveText(['Write report', 'Review']);
+  await expect(later.locator('.stack')).toBeEmpty();
+  const remove = today.getByRole('button', { name: 'Delete card Review' });
+  await remove.click();
+  await page.getByText('Cancel').click();
+  await remove.click();
+  await page.locator('#save').click();
+  await expect(today.locator('.stack button:first-child')).toHaveText(['Write report']);
+});
