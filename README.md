@@ -171,11 +171,27 @@ Chrome asks for microphone access the first time and may send the audio to Googl
 to transcribe it. Tack receives only the resulting card. Voice is available to owners
 and editors, and is hidden in browsers without speech recognition.
 
+## Recurring cards
+
+Open a card and set **Repeat** to every day, every week on a weekday, or every month
+on a date. Months without that date use their last day. When the day starts, the
+same card comes back to the end of its **Return to list**, from the archive or any
+other list. Its checklist is unticked and its due date, if it has one, becomes that
+day. Comments, files, labels and assignees stay.
+
+- Archiving does not stop a repeat. Set Repeat to Never or delete the card.
+- The day follows the time zone of the person who last chose the schedule.
+- Tack checks at startup and every minute. If it was off, a card returns once at the
+  next start, however many days it missed.
+- If the return list is deleted, the card returns in whichever list it is in.
+- Duplicating a card or board does not copy the repeat.
+
 ## Task workspace
 
 - Use **My tasks** to see active cards assigned to your account across boards.
 - Use **All cards** to search authorized boards, lists, card titles and descriptions. Filter by priority, assignee, label or due date; board filters temporarily disable drag/reorder to keep hidden cards in position.
-- View deadlines in a monthly **Calendar**, or set a card's priority from No priority, Low, Medium, High or Urgent.
+- View deadlines in a monthly **Calendar**. Drag a card to another visible day to change its due date, or focus it and use Alt (Option on Mac) with the arrow keys: left and right move it a day, up and down a week. Viewers cannot move cards. On touch screens, open the card to change its date.
+- Set a card's priority from No priority, Low, Medium, High or Urgent.
 - **Archive card** hides it from the active board, counts, My tasks, search and calendar. Restore from **Archive** to the original list, at its end. Archived cards keep their details, attachments, assignments, existing comments and notifications. Restore them before editing, adding comments or changing files. Deleting a list or board still permanently deletes all of its cards, including archived cards.
 - **Duplicate card** copies saved title, description, due date, priority, labels and checklist. **Duplicate board**, available to its owner, creates a private copy of its lists and active cards. Copies do not transfer comments, attachments, members, assignments or notifications.
 
