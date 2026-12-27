@@ -66,3 +66,18 @@ CREATE TABLE IF NOT EXISTS board_members (
   UNIQUE(board_id, user_id)
 ) STRICT;
 CREATE INDEX IF NOT EXISTS member_boards ON board_members(user_id, accepted);
+
+CREATE TABLE IF NOT EXISTS card_assignments (
+  card_id INTEGER NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  PRIMARY KEY (card_id, user_id)
+) STRICT;
+
+CREATE TRIGGER IF NOT EXISTS clear_member_assignments
+AFTER DELETE ON board_members WHEN OLD.accepted = 1
+BEGIN
+  DELETE FROM card_assignments
+  WHERE user_id = OLD.user_id AND card_id IN (
+    SELECT c.id FROM cards c JOIN lists l ON l.id = c.list_id WHERE l.board_id = OLD.board_id
+  );
+END;
