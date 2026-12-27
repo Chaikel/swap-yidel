@@ -14,8 +14,31 @@
     <form method="post" action="/logout"><button>Log out</button></form>
   </header>
   <main class="boards">
-    <h1>My boards</h1>
-    <p>No boards yet.</p>
+    <a id="back" href="/dashboard" hidden>← My boards</a>
+    <div class="toolbar">
+      <h1>My boards</h1>
+      <button id="create" disabled>+ New board</button>
+    </div>
+    <p id="notice" role="status"></p>
+    <div id="grid"></div>
+    <template id="tile">
+      <article>
+        <small>Private</small>
+        <h2><a></a></h2>
+        <button class="rename">Rename</button>
+        <button class="delete">Delete</button>
+      </article>
+    </template>
+    <dialog>
+      <form>
+        <h2 id="action"></h2>
+        <label>Board name<input required maxlength="80" autocomplete="off"></label>
+        <p id="warning"></p>
+        <p role="alert" class="error"></p>
+        <button type="button" id="cancel">Cancel</button>
+        <button id="save"></button>
+      </form>
+    </dialog>
   </main>
 </body>
 </html>
