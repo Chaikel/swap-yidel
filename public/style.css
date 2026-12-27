@@ -168,3 +168,19 @@ dialog input { margin-top: 6px; }
 .stack time[data-state="Overdue"] { background: #ffe3dc; color: #902d17; }
 .stack time[data-state="Due today"] { background: #ffde82; color: #533900; }
 .stack time[data-state="Due soon"] { background: #fff1cc; color: #704c00; }
+
+#labels { padding: 0; border: none; margin: 20px 0; min-width: 0; }
+#labels legend { font-weight: 600; padding: 0; }
+#label-rows > div { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
+#label-rows input { min-width: 0; padding: 8px; margin: 0; }
+#label-rows select { padding: 9px 4px; font: inherit; text-transform: capitalize; border: none; border-radius: 5px; }
+#labels button { color: inherit; background: transparent; padding: 6px; }
+#labels #add-label { margin-top: 6px; border: none; text-decoration: underline; }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+.tags span { padding: 3px 8px; border-radius: 5px; font: 600 12px/1.5 system-ui; overflow-wrap: anywhere; }
+[data-color="green"] { background: #c2ead3; color: #174634; }
+[data-color="blue"] { background: #cde6fa; color: #143f66; }
+[data-color="red"] { background: #ffd3ce; color: #812b24; }
+[data-color="yellow"] { background: #ffea9e; color: #573800; }
+[data-color="purple"] { background: #e8dafc; color: #52327c; }
+[data-color="orange"] { background: #ffdcb7; color: #783610; }
