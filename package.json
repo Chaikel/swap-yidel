@@ -7,14 +7,15 @@
     "test": "npm run test:unit && npm run test:integration && npm run test:e2e",
     "start": "node server.js",
     "test:unit": "node --test port.test.js register.test.js auth.test.js labels.test.js checklist.test.js assignments.test.js comments.test.js",
-    "test:integration": "node --test server.test.js database.test.js",
+    "test:integration": "node --test server.test.js database.test.js live.test.js",
     "test:e2e": "playwright test"
   },
   "type": "commonjs",
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cookie": "^2.0.2",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "ws": "^8.23.4"
   },
   "private": true,
   "devDependencies": {

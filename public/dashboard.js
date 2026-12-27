@@ -39,7 +39,7 @@ let cardList;
 async function api(path, method = 'GET', title) {
   const response = await fetch('/api/' + path, {
     method,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-Tack-Connection': connectionId },
     body: title === undefined ? undefined : JSON.stringify(typeof title === 'string' ? { title } : title),
   });
   if (response.status === 401) {
@@ -204,6 +204,19 @@ function showCards(column, listId, cards) {
   if (!readOnly) column.append(add);
 }
 
+const search = find('#search');
+function filterBoards() {
+  const query = search.value.trim().toLowerCase();
+  let count = 0;
+  for (const board of grid.children) {
+    board.hidden = !board.querySelector('h2').textContent.toLowerCase().includes(query);
+    if (!board.hidden) count++;
+  }
+  find('#board-count').textContent = count + (count === 1 ? ' board' : ' boards');
+  notice.textContent = count ? '' : query ? 'No matching boards.' : 'Create your first board to get started.';
+}
+search.oninput = filterBoards;
+
 function tile(item, cards) {
   const card = find('#tile').content.cloneNode(true);
   const link = card.querySelector('a');
@@ -215,6 +228,17 @@ function tile(item, cards) {
     showCards(card.querySelector("article"), item.id, cards);
   } else {
     card.querySelector('small').textContent = item.role === 'owner' ? 'Owner' : item.role;
+    const tile = card.querySelector('article');
+    tile.dataset.cover = item.id % 5;
+    const cover = document.createElement('div');
+    cover.className = 'cover';
+    cover.append(card.querySelector('small'));
+    tile.prepend(cover);
+    const totals = document.createElement('span');
+    totals.className = 'totals';
+    totals.textContent = item.list_count + (item.list_count === 1 ? ' list' : ' lists') +
+      '  ·  ' + item.card_count + (item.card_count === 1 ? ' card' : ' cards');
+    tile.querySelector('h2').after(totals);
     link.href = '/dashboard?board=' + item.id;
     link.textContent = item.title;
   }
@@ -227,14 +251,18 @@ function tile(item, cards) {
   grid.append(card);
 }
 
-async function load() {
+let renderQueue = Promise.resolve();
+function load() {
+  renderQueue = renderQueue.then(renderBoard, renderBoard);
+  return renderQueue;
+}
+
+async function renderBoard() {
   const scroll = grid.scrollLeft;
-  grid.replaceChildren();
-  create.disabled = true;
   create.textContent = insideBoard ? '+ Add list' : '+ New board';
   grid.classList.toggle('columns', insideBoard);
   find('#back').hidden = !insideBoard;
-  notice.textContent = 'Loading…';
+  if (!grid.children.length) notice.textContent = 'Loading…';
   try {
     find('#identity').textContent = (await api('me')).email;
     if (insideBoard) {
@@ -254,17 +282,23 @@ async function load() {
     const items = await api(collection);
     const cards = insideBoard ? await api('boards/' + selected + '/cards') : [];
     const groups = Map.groupBy(cards, card => card.list_id);
+    grid.replaceChildren();
     items.forEach(item => tile(item, groups.get(item.id) || []));
     notice.textContent = items.length ? '' : readOnly ? 'No lists yet.' : 'Create your first ' + kind + ' to get started.';
+    if (!insideBoard) {
+      if (operation === 'Create' || operation === 'Rename') search.value = '';
+      find('#finder').hidden = !items.length;
+      filterBoards();
+    }
     create.disabled = false;
     if (insideBoard) grid.scrollLeft = operation === 'Create' && !cardList ? grid.scrollWidth : scroll;
-    operation = null;
+    if (!dialog.open) operation = null;
   } catch (error) {
+    if (error.message === 'Board unavailable.') clearBoard();
     notice.textContent = error.message;
   }
 }
 
-window.addEventListener('pageshow', load);
 window.addEventListener('pagehide', () => {
   dialog.close();
   membersById.clear();
