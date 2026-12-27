@@ -249,3 +249,16 @@ body:has(dialog[open]) { overflow: hidden; }
   .boards .stack button:last-child, #items button, #label-rows button { min-width: 44px; }
   .columns article { padding: 14px; }
 }
+
+.board-actions, .member-line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+#role { text-transform: capitalize; font-size: 14px; }
+#share, .member-line button:last-child { color: #193d35; background: transparent; border-color: #527769; }
+#inbox { margin-top: 18px; padding: 16px 22px; border-radius: 8px; background: #ffedb5; }
+#inbox h2 { font-size: 24px; margin: 0 0 8px; }
+.member-line { padding: 12px 0; border-top: 1px solid #193d3533; }
+.member-line span { flex: 1 1 180px; overflow-wrap: anywhere; }
+#access { width: 100%; padding: 12px; font: inherit; background: white; border-radius: 6px; }
+#invite { margin-top: 14px; }
+#share-status { min-height: 0; font-size: 14px; }
+.boards .stack button:only-child:hover { color: inherit; }
+dialog input:disabled, dialog textarea:disabled { color: inherit; opacity: 1; }

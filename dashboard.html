@@ -17,8 +17,16 @@
     <a id="back" href="/dashboard" hidden>← My boards</a>
     <div class="toolbar">
       <h1>My boards</h1>
-      <button id="create" disabled>+ New board</button>
+      <div class="board-actions">
+        <span id="role"></span>
+        <button id="share" hidden>Share</button>
+        <button id="create" disabled>+ New board</button>
+      </div>
     </div>
+    <aside id="inbox" hidden>
+      <h2>Invitations</h2>
+      <div id="requests"></div>
+    </aside>
     <p id="notice" role="status"></p>
     <div id="grid"></div>
     <template id="tile">
@@ -60,6 +68,24 @@
           <button type="button" id="cancel">Cancel</button>
           <button id="save"></button>
         </footer>
+      </form>
+    </dialog>
+    <dialog id="sharing" aria-labelledby="sharing-title">
+      <form>
+        <h2 id="sharing-title">Share board</h2>
+        <div class="editor-body">
+          <label for="invite-email">Registered email</label>
+          <input id="invite-email" type="email" required autocomplete="off">
+          <label for="access">Board role</label>
+          <select id="access">
+            <option value="viewer">Viewer — read only</option>
+            <option value="editor">Editor — manage lists and cards</option>
+          </select>
+          <button id="invite">Invite</button>
+          <p id="share-status" role="status"></p>
+          <div id="members"></div>
+        </div>
+        <footer><button type="button" id="close-share">Done</button></footer>
       </form>
     </dialog>
   </main>
