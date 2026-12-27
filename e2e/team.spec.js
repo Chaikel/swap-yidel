@@ -103,3 +103,51 @@ test('assign multiple members, move a card, unassign and revoke membership', asy
   await editor.close();
   await owner.close();
 });
+
+test('card comments survive a move, preserve drafts and support author deletion', async ({ browser, baseURL }) => {
+  const owner = await browser.newPage({ baseURL });
+  const editor = await browser.newPage({ baseURL });
+  for (const page of [owner, editor]) {
+    const email = page === owner ? 'reviewer@example.org' : 'author@example.org';
+    const data = { email, password: 'sample test password' };
+    await page.request.post('/api/register', { data });
+    await page.request.post('/api/login', { data });
+  }
+  const post = async (path, data) => (await owner.request.post(path, { data })).json();
+  const board = await post('/api/boards', { title: 'Review' });
+  const api = '/api/boards/' + board.id;
+  const invitation = await post(api + '/members', { email: 'author@example.org', role: 'editor' });
+  await editor.request.post('/api/boards/invitations/' + invitation.id, { data: { decision: 'accept' } });
+  const first = await post(api + '/lists', { title: 'Start' });
+  await post(api + '/lists', { title: 'Finish' });
+  await post(api + '/lists/' + first.id + '/cards', { title: 'Report' });
+  const path = '/dashboard?board=' + board.id;
+  await editor.goto(path);
+  await editor.getByText('Report', { exact: true }).click();
+  await editor.locator('#description').fill('Unpublished draft');
+  await editor.locator('#open-comments').click();
+  const text = 'Ready for review\n<b>Check figures</b>';
+  await editor.getByLabel('Add a comment').fill(text);
+  await editor.locator('#post-comment').click();
+  await expect(editor.locator('#thread p')).toHaveText(text);
+  await editor.locator('#close-comments').click();
+  await expect(editor.locator('#description')).toHaveValue('Unpublished draft');
+  await editor.locator('#cancel').click();
+  await owner.goto(path);
+  await owner.getByText('Report').dragTo(owner.getByText('+ Add card').last());
+  await expect(owner.locator('article').last().getByText('Report')).toBeVisible();
+  await owner.reload();
+  await owner.getByText('Report').click();
+  await owner.locator('#open-comments').click();
+  await expect(owner.locator('#thread strong')).toHaveText('author@example.org');
+  await expect(owner.locator('#thread p')).toHaveText(text);
+  await expect(owner.locator('#thread button')).toHaveCount(0);
+  await editor.reload();
+  await editor.getByText('Report').click();
+  await editor.locator('#open-comments').click();
+  editor.once('dialog', dialog => dialog.accept());
+  await editor.getByText('Delete comment').click();
+  await expect(editor.locator('#comment-status')).toHaveText('No comments yet.');
+  await owner.close();
+  await editor.close();
+});

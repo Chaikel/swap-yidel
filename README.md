@@ -64,3 +64,13 @@ then save. Uncheck a person to remove their assignment. The owner and accepted
 members are eligible, including viewers. Assignments do not grant edit access.
 Board members can see member emails. Refresh after a teammate accepts an invite.
 Removing a member clears their assignments only on that board.
+
+## Card comments
+
+Open a saved card and select Comments. Owners and editors can post up to
+2,000 characters and delete their own comments. Viewers can read the thread.
+Each comment shows the author's account email and the time in your local zone.
+
+Post saves the comment immediately. Back to card keeps unsaved card edits.
+Canceling card edits does not undo a posted comment. Reopen Comments to
+see new replies. Moving a card retains the thread. Deleting the card removes it.
