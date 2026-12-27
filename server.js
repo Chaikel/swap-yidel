@@ -1,4 +1,5 @@
-const { attachLive, watchChanges } = require('./live');
+const { attachLive, watchChanges, boardAudience } = require('./live');
+const { startRepeats } = require('./repeats');
 const { register } = require('./register');
 const openDatabase = require('./database');
 const parsePort = require('./port');
@@ -27,7 +28,10 @@ if (require.main === module) {
     console.log(`Tack is running at http://127.0.0.1:${port}`);
   });
   app.locals.publish = attachLive(server, db);
-  server.on('close', () => db.close());
+  const stopRepeats = startRepeats(db, board => {
+    app.locals.publish(new Set(boardAudience(db, board)), { type: 'content', board });
+  });
+  server.on('close', () => { stopRepeats(); db.close(); });
 }
 
 module.exports = app;
