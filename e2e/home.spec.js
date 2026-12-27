@@ -12,8 +12,11 @@ test('a visitor can open and refresh the Tack homepage', async ({ page }) => {
 test('registers once and reports a duplicate after reload', async ({ page }) => {
   await page.goto('/');
   async function submit() {
+    await page.getByLabel('First name', { exact: true }).fill('Test');
+    await page.getByLabel('Last name', { exact: true }).fill('Visitor');
     await page.getByLabel('Email').fill('visitor@example.org');
-    await page.getByLabel('Password').fill('only for testing');
+    await page.getByLabel('Password', { exact: true }).fill('only for testing');
+    await page.getByLabel('Confirm password', { exact: true }).fill('only for testing');
     await page.getByRole('button', { name: 'Create account' }).click();
   }
   await submit();
@@ -30,8 +33,15 @@ test('sign in, revisit the dashboard and log out', async ({ page }) => {
   const email = 'member@example.org';
   async function submit(password) {
     await page.getByLabel('Email').fill(email);
-    await page.getByLabel('Password').fill(password);
-    await page.getByRole('button').click();
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    if (await page.getByLabel('First name', { exact: true }).isVisible()) {
+      await page.getByLabel('First name', { exact: true }).fill('Test');
+      await page.getByLabel('Last name', { exact: true }).fill('Member');
+      await page.getByLabel('Confirm password', { exact: true }).fill(password);
+      await page.getByRole('button', { name: 'Create account' }).click();
+    } else {
+      await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+    }
   }
   await submit('my test password');
   await expect(page.getByRole('status')).toContainText('Account created');
@@ -39,9 +49,11 @@ test('sign in, revisit the dashboard and log out', async ({ page }) => {
   await submit('wrong');
   await expect(page.getByRole('status')).toContainText('Incorrect');
   await submit('my test password');
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.locator('#identity')).toHaveText('Test Member');
+  await expect(page.locator('#workspace-greeting')).toHaveText('Hello, Test!');
   await page.reload();
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.locator('#identity')).toHaveText('Test Member');
+  await expect(page.locator('#workspace-greeting')).toHaveText('Hello, Test!');
   await page.getByText('Log out').click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto('/dashboard');

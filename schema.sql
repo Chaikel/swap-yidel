@@ -204,3 +204,11 @@ CREATE TABLE IF NOT EXISTS card_task_details (
 ) STRICT;
 CREATE INDEX IF NOT EXISTS tasks_by_archive ON card_task_details(archived, card_id);
 CREATE INDEX IF NOT EXISTS assignments_by_user ON card_assignments(user_id, card_id);
+
+-- Private contact details extend accounts without rewriting older user rows.
+CREATE TABLE IF NOT EXISTS account_contact_details (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  first_name TEXT NOT NULL DEFAULT '' CHECK(length(first_name) <= 60),
+  last_name TEXT NOT NULL DEFAULT '' CHECK(length(last_name) <= 60),
+  phone TEXT NOT NULL DEFAULT '' CHECK(length(phone) <= 32)
+) STRICT;

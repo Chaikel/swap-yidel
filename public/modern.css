@@ -532,3 +532,6 @@ dialog footer button { border-radius: 9px; }
 @media (max-width: 420px) {
   header { gap: 6px; padding-inline: 10px; }
 }
+
+/* Home greeting is personal but keeps the workspace title and controls intact. */
+#workspace-greeting.personal-greeting { overflow-wrap: anywhere; font-size: 16px; letter-spacing: -.01em; font-weight: 650; text-transform: none; }

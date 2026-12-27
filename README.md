@@ -11,7 +11,7 @@ npm ci
 npm start
 ```
 
-Open [Tack](http://127.0.0.1:3000) to register or [sign in](http://127.0.0.1:3000/login).
+Open [Tack](http://127.0.0.1:3000) to register with your first and last name, email, optional phone number, and matching passwords, or [sign in](http://127.0.0.1:3000/login) with email and password. The eye icon shows or hides each password field. Existing accounts can add or edit their private contact details in Account settings; phone numbers are not shared with board members or used for authentication.
 Press Ctrl+C in the terminal to stop the server. Set PORT to use a different port.
 
 ## Try the Level 1 features

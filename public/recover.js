@@ -1,6 +1,6 @@
 (() => {
   const form = document.getElementById('reset-form');
-  const button = form.querySelector('button');
+  const button = form.querySelector('button[type=submit]');
   const output = form.querySelector('[role=status]');
   form.addEventListener('submit', async event => {
     event.preventDefault();

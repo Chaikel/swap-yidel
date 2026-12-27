@@ -2,6 +2,7 @@ const { randomBytes, createHash, timingSafeEqual } = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const path = require('node:path');
 const { validate } = require('./register');
+const { contactDetails, readContact, saveContact } = require('./contact-details');
 const { requireUser, sessionKey, clearSessionCookie } = require('./auth');
 
 const colors = new Set(['blue', 'violet', 'teal', 'rose', 'amber', 'slate']);
@@ -9,6 +10,7 @@ const period = 15 * 60 * 1000;
 const digest = value => createHash('sha256').update(value).digest('hex');
 const profile = (db, user) => ({
   email: user.email,
+  ...readContact(db, user.id),
   ...(db.prepare('SELECT display_name, avatar_color FROM account_profiles WHERE user_id = ?').get(user.id) ||
     { display_name: '', avatar_color: 'blue' }),
 });
@@ -78,7 +80,7 @@ function routes(app) {
 
   app.get('/api/account/profile', requireUser, (req, res) => {
     const db = req.app.locals.db;
-    res.json({
+    res.set('Cache-Control', 'no-store').json({
       ...profile(db, req.user),
       recovery_enabled: !!db.prepare('SELECT 1 FROM account_recovery WHERE user_id = ?').get(req.user.id),
     });
@@ -89,11 +91,19 @@ function routes(app) {
       return res.status(400).json({ error: 'Use a display name of up to 40 characters and choose an available color.' });
     }
     const db = req.app.locals.db;
-    db.prepare(`
-      INSERT INTO account_profiles (user_id, display_name, avatar_color) VALUES (?, ?, ?)
-      ON CONFLICT(user_id) DO UPDATE SET display_name = excluded.display_name, avatar_color = excluded.avatar_color
-    `).run(req.user.id, name.trim(), color);
-    res.json(profile(db, req.user));
+    const body = req.body || {};
+    const existing = readContact(db, req.user.id);
+    const supplied = Object.fromEntries(['first_name', 'last_name', 'phone'].filter(key => Object.hasOwn(body, key)).map(key => [key, body[key]]));
+    const result = contactDetails({ ...existing, ...supplied });
+    if (result.error) return res.status(400).json({ error: result.error });
+    atomic(db, () => {
+      db.prepare(`
+        INSERT INTO account_profiles (user_id, display_name, avatar_color) VALUES (?, ?, ?)
+        ON CONFLICT(user_id) DO UPDATE SET display_name = excluded.display_name, avatar_color = excluded.avatar_color
+      `).run(req.user.id, name.trim(), color);
+      if (Object.keys(supplied).length) saveContact(db, req.user.id, result.details);
+    });
+    res.set('Cache-Control', 'no-store').json(profile(db, req.user));
   });
 
   app.post('/api/account/password', requireUser, async (req, res) => {
