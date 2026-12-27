@@ -7,6 +7,7 @@ const taskTools = (() => {
   section.className = 'task-tools';
   section.setAttribute('aria-label','Task navigation and filters');
   section.innerHTML = `
+    <div class="task-toolbar">
     <nav class="task-nav" aria-label="Workspace views">
       <button type="button" data-task-view="boards">${insideBoard ? 'Board' : 'Boards'}</button>
       <button type="button" data-task-view="mine">My tasks</button>
@@ -15,15 +16,25 @@ const taskTools = (() => {
       <button type="button" data-task-view="archive">Archive</button>
     </nav>
     <div class="task-filter-bar" hidden>
-      <input type="search" id="task-search" aria-label="Search cards" placeholder="Search cards…">
-      <select id="task-priority" aria-label="Filter by priority"><option value="">Any priority</option></select>
-      <select id="task-assignee" aria-label="Filter by assignee"><option value="">Anyone</option></select>
-      <select id="task-label" aria-label="Filter by label"><option value="">Any label</option></select>
-      <select id="task-due" aria-label="Filter by due date">
+      <div class="task-search-wrap">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.4 4.4" stroke-linecap="round"/></svg>
+        <input type="search" id="task-search" aria-label="Search cards" placeholder="Search cards…">
+      </div>
+      <button type="button" id="task-filter-toggle" aria-expanded="false" aria-controls="task-filter-panel">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="9" cy="17" r="2" fill="var(--surface)"/></svg>
+        Filters <span id="task-filter-count" hidden></span>
+      </button>
+      <button type="button" id="task-clear" hidden>Clear filters</button>
+    </div>
+    </div>
+    <div id="task-filter-panel" class="task-filter-panel" hidden>
+      <label>Priority<select id="task-priority" aria-label="Filter by priority"><option value="">Any priority</option></select></label>
+      <label>Assignee<select id="task-assignee" aria-label="Filter by assignee"><option value="">Anyone</option></select></label>
+      <label>Label<select id="task-label" aria-label="Filter by label"><option value="">Any label</option></select></label>
+      <label>Due date<select id="task-due" aria-label="Filter by due date">
         <option value="">Any due date</option><option value="overdue">Overdue</option><option value="today">Due today</option>
         <option value="upcoming">Upcoming</option><option value="no-date">No due date</option>
-      </select>
-      <button type="button" id="task-clear">Clear filters</button>
+      </select></label>
     </div>
     <p class="task-filter-note" hidden></p>`;
   find('#finder').after(section);
@@ -53,6 +64,28 @@ const taskTools = (() => {
   const filters = ['task-search','task-priority','task-assignee','task-label','task-due'].map(id => find('#'+id));
   const filterBar = section.querySelector('.task-filter-bar');
   const filterNote = section.querySelector('.task-filter-note');
+  const filterPanel = find('#task-filter-panel');
+  const filterToggle = find('#task-filter-toggle');
+  const filterCount = find('#task-filter-count');
+  const clearButton = find('#task-clear');
+  function setFilterPanel(open) {
+    filterPanel.hidden = !open;
+    filterToggle.setAttribute('aria-expanded', String(open));
+  }
+  function syncFilterControls() {
+    const count = filters.slice(1).filter(control => !!control.value).length;
+    filterCount.textContent = count;
+    filterCount.hidden = !count;
+    filterToggle.classList.toggle('has-filters', count > 0);
+    clearButton.hidden = !isFiltered();
+  }
+  filterToggle.onclick = () => setFilterPanel(filterPanel.hidden);
+  section.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !filterPanel.hidden &&
+        (filterPanel.contains(event.target) || filterToggle === event.target || filterToggle.contains(event.target))) {
+      event.preventDefault(); setFilterPanel(false); filterToggle.focus();
+    }
+  });
   let view = 'boards';
   let taskData = [];
   let month = new Date(); month = new Date(month.getFullYear(),month.getMonth(),1);
@@ -63,7 +96,7 @@ const taskTools = (() => {
   const dateKey = date => [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
   const today = () => dateKey(new Date());
   const isFiltered = () => filters.some(control => !!control.value);
-  const clearFilters = () => filters.forEach(control => { control.value = ''; });
+  const clearFilters = () => { filters.forEach(control => { control.value = ''; }); syncFilterControls(); };
   function setOptions(control, options, first) {
     const prev = control.value;
     control.replaceChildren(new Option(first,''),...options.map(([value,text]) => new Option(text,value)));
@@ -77,6 +110,7 @@ const taskTools = (() => {
     for (const card of cards) for (const label of card.labels || []) labels.set(label.name.toLowerCase(),label.name);
     setOptions(find('#task-assignee'),[...people].sort((a,b)=>a[1].localeCompare(b[1])), 'Anyone');
     setOptions(find('#task-label'),[...labels].sort((a,b)=>a[1].localeCompare(b[1])),'Any label');
+    syncFilterControls();
   }
   function matches(card) {
     const [search,priority,assignee,label,due] = filters.map(control=>control.value);
@@ -202,6 +236,8 @@ const taskTools = (() => {
     const boardView=view==='boards';
     tabs.forEach(tab=>tab.setAttribute('aria-pressed',String(tab.dataset.taskView===view)));
     filterBar.hidden=boardView&&!insideBoard;
+    if(filterBar.hidden) setFilterPanel(false);
+    syncFilterControls();
     filterNote.hidden=!boardView || !insideBoard || !isFiltered();
     grid.hidden=!boardView;
     pane.hidden=boardView;
@@ -210,13 +246,14 @@ const taskTools = (() => {
     if(!boardView) { find('#finder').hidden=true; notice.textContent=''; if(refresh) refreshExplorer(); }
     else { loadVersion++; taskData=[]; pane.replaceChildren(); }
   }
-  tabs.forEach(tab=>{ tab.onclick=()=>{ if(view===tab.dataset.taskView)return; view=tab.dataset.taskView; clearFilters();showView(false);load(); }; });
+  tabs.forEach(tab=>{ tab.onclick=()=>{ if(view===tab.dataset.taskView)return; view=tab.dataset.taskView; clearFilters();setFilterPanel(false);showView(false);load(); }; });
   function filterChanged() {
+    syncFilterControls();
     clearTimeout(timer);
     if(view==='boards') timer=setTimeout(()=>load(),150);else renderExplorer();
   }
   for(const control of filters) control.addEventListener(control.type==='search'?'input':'change',filterChanged);
-  find('#task-clear').onclick=()=>{ clearFilters();filterChanged(); };
+  clearButton.onclick=()=>{ clearFilters();filterChanged(); filterToggle.focus(); };
   window.addEventListener('pagehide',()=>{ loadVersion++;taskData=[];pane.replaceChildren();clearTimeout(timer);clearFilters(); });
   async function archivedLink() {
     const requested=linkedRequested; linkedRequested=null;
@@ -224,7 +261,7 @@ const taskTools = (() => {
     try {
       const cards=await api('tasks?view=archive');
       if(view==='boards' && !section.hidden && !dialog.open && cards.some(card=>String(card.id)===requested&&String(card.board_id)===selected)) {
-        view='archive';clearFilters();showView();notice.textContent='This card is archived. Restore it to reopen.';
+        view='archive';clearFilters();setFilterPanel(false);showView();notice.textContent='This card is archived. Restore it to reopen.';
       }
     } catch { /* Preserve the normal unavailable message if access changed. */ }
   }
