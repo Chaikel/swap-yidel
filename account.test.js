@@ -59,7 +59,7 @@ test('old users migrate safely; profiles are optional, private and validated', a
   const read = cookie => api(route, undefined, cookie, 'GET');
   assert.equal((await read('')).status, 401);
   assert.equal((await fetch(url + '/account', { redirect: 'manual' })).headers.get('location'), '/login');
-  assert.deepEqual((await read('alice-1')).data, { email: 'alice@example.org', display_name: '', avatar_color: 'blue', recovery_enabled: false });
+  assert.deepEqual((await read('alice-1')).data, { email: 'alice@example.org', first_name: '', last_name: '', phone: '', display_name: '', avatar_color: 'blue', recovery_enabled: false });
   assert.equal((await api(route, { user_id: 2, display_name: ' Alice 🐱 ', avatar_color: 'teal' }, 'alice-1', 'PATCH')).status, 200);
   assert.equal((await read('alice-2')).data.display_name, 'Alice 🐱');
   assert.equal((await read('bob-1')).data.display_name, '');
@@ -131,4 +131,34 @@ test('sensitive attempts are bounded across routes, expire, and do not block oth
   assert.equal((await generate()).status, 200);
   assert.equal((await reset(wrongCode)).status, 401);
   assert.equal((await me('alice-1')).status, 200);
+});
+
+
+test('new registration stores private contact information atomically, rejects bad confirmation and keeps it out of other accounts', async t => {
+  const db = fixture(t);
+  const payload = { email: 'new@example.org', password: oldPassword, confirm_password: oldPassword,
+    first_name: ' Taylor ', last_name: 'Reed', phone: '+1 (555) 010-1234' };
+  const register = body => api('/api/register', body, '');
+  for (const patch of [{ first_name: '' }, { last_name: 'x'.repeat(61) }, { phone: 'not-a-number' }, { confirm_password: 'wrong' }]) {
+    assert.equal((await register({...payload,...patch})).status, 400);
+  }
+  assert.equal(db.prepare("SELECT count(*) AS n FROM users WHERE email='new@example.org'").get().n, 0);
+  assert.equal((await register(payload)).status, 201);
+  assert.equal((await register({...payload,phone:'+1 555 999 0000'})).status, 409);
+  const login = await api('/api/login', { email: payload.email, password: oldPassword }, '');
+  const cookie = login.response.headers.get('set-cookie').split(';')[0].slice('tack='.length);
+  const route = '/api/account/profile';
+  const profile = await api(route, undefined, cookie, 'GET');
+  assert.equal(profile.response.headers.get('cache-control'), 'no-store');
+  assert.equal(profile.data.first_name, 'Taylor');
+  assert.equal(profile.data.last_name, 'Reed');
+  assert.equal(profile.data.phone, payload.phone);
+  assert.equal(profile.data.display_name, 'Taylor Reed');
+  assert.equal((await api(route, undefined, 'bob-1', 'GET')).data.phone, '');
+  assert.equal(Object.hasOwn((await me(cookie)).data, 'phone'), false);
+  const update = await api(route, { first_name: 'Taylor', last_name: 'Reed', phone: '', display_name: 'Taylor', avatar_color: 'teal', user_id: 2 }, cookie, 'PATCH');
+  assert.equal(update.status, 200);
+  assert.equal(update.data.phone, '');
+  assert.equal((await api(route, undefined, 'bob-1', 'GET')).data.display_name, '');
+  assert.equal((await api(route, { phone: 'oops', display_name: 'Taylor', avatar_color: 'teal' }, cookie, 'PATCH')).status, 400);
 });

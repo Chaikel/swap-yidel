@@ -9,7 +9,9 @@
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/modern.css">
   <link rel="stylesheet" href="/account.css">
+  <link rel="stylesheet" href="/password-fields.css">
   <script defer src="/account-settings.js"></script>
+  <script defer src="/password-fields.js"></script>
 </head>
 <body class="settings-page">
   <header>
@@ -38,6 +40,13 @@
         <div><strong id="profile-name">Your account</strong><small id="profile-email"></small></div>
       </div>
       <form id="profile-form" method="post">
+        <div class="name-fields">
+          <div><label for="profile-first-name">First name</label><input disabled id="profile-first-name" autocomplete="given-name" maxlength="60"></div>
+          <div><label for="profile-last-name">Last name</label><input disabled id="profile-last-name" autocomplete="family-name" maxlength="60"></div>
+        </div>
+        <label for="profile-phone">Phone number <span class="field-optional">(optional)</span></label>
+        <input disabled id="profile-phone" type="tel" autocomplete="tel" maxlength="32">
+        <small class="private-note">Your phone number is private and is not used for sign-in.</small>
         <label for="display-name">Display name</label>
         <input disabled id="display-name" autocomplete="nickname" maxlength="40" placeholder="Your name">
         <label for="avatar-color">Avatar color</label>

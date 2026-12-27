@@ -38,7 +38,7 @@
   }
   function state(enabled) {
     $('recovery-state').textContent = enabled ? 'A recovery code is active.' : 'No recovery code is active.';
-    $('recovery-form').querySelector('button').textContent = enabled ? 'Replace recovery code' : 'Generate recovery code';
+    $('recovery-form').querySelector('button[type=submit]').textContent = enabled ? 'Replace recovery code' : 'Generate recovery code';
   }
   function clearCode() {
     $('recovery-code').textContent = '';
@@ -46,23 +46,26 @@
   }
   for (const id of ['profile-form', 'password-form', 'recovery-form']) {
     const form = $(id);
-    form.querySelector('button').disabled = true;
+    form.querySelector('button[type=submit]').disabled = true;
   }
   async function loadProfile() {
     loaded = false;
-    $('display-name').disabled = $('avatar-color').disabled = true;
-    for (const id of ['profile-form', 'password-form', 'recovery-form']) $(id).querySelector('button').disabled = true;
+    for (const id of ['display-name','avatar-color','profile-first-name','profile-last-name','profile-phone']) $(id).disabled = true;
+    for (const id of ['profile-form', 'password-form', 'recovery-form']) $(id).querySelector('button[type=submit]').disabled = true;
     try {
       const info = await request('profile');
       email = info.email;
       $('profile-email').textContent = email;
+      $('profile-first-name').value = info.first_name || '';
+      $('profile-last-name').value = info.last_name || '';
+      $('profile-phone').value = info.phone || '';
       $('display-name').value = info.display_name;
       $('avatar-color').value = info.avatar_color;
       preview();
       state(info.recovery_enabled);
       loaded = true;
-      $('display-name').disabled = $('avatar-color').disabled = false;
-      for (const id of ['profile-form', 'password-form', 'recovery-form']) $(id).querySelector('button').disabled = false;
+      for (const id of ['display-name','avatar-color','profile-first-name','profile-last-name','profile-phone']) $(id).disabled = false;
+      for (const id of ['profile-form', 'password-form', 'recovery-form']) $(id).querySelector('button[type=submit]').disabled = false;
     } catch (error) {
       status('profile-status', error.message, true);
     }
@@ -72,7 +75,7 @@
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (!loaded) return;
-      const button = form.querySelector('button');
+      const button = form.querySelector('button[type=submit]');
       button.disabled = true;
       status(statusId, 'Saving…');
       try {
@@ -88,6 +91,9 @@
   $('avatar-color').addEventListener('change', preview);
   submit('profile-form', 'profile-status', async () => {
     await request('profile', 'PATCH', {
+      first_name: $('profile-first-name').value,
+      last_name: $('profile-last-name').value,
+      phone: $('profile-phone').value,
       display_name: $('display-name').value,
       avatar_color: $('avatar-color').value,
     });

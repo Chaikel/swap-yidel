@@ -1,5 +1,5 @@
 const form = document.querySelector('form');
-const button = form.querySelector('button');
+const button = form.querySelector('button[type=submit]');
 const message = form.querySelector('[role=status]');
 const signingIn = location.pathname === '/login';
 if (signingIn) {
@@ -9,6 +9,10 @@ if (signingIn) {
   form.elements.password.autocomplete = 'current-password';
   form.elements.password.removeAttribute('minlength');
   document.querySelector('#hint').hidden = true;
+  for (const group of document.querySelectorAll('.registration-only')) {
+    group.hidden = true;
+    for (const input of group.querySelectorAll('input')) { input.disabled = true; input.required = false; }
+  }
   const link = document.querySelector('#switch a');
   link.href = '/';
   link.textContent = 'Create an account';
@@ -29,13 +33,22 @@ form.addEventListener('submit', async event => {
   message.className = '';
   message.textContent = signingIn ? 'Signing in…' : 'Creating your account…';
   try {
+    const fields = { email: form.elements.email.value, password: form.elements.password.value };
+    if (!signingIn) {
+      fields.first_name = form.elements['first-name'].value;
+      fields.last_name = form.elements['last-name'].value;
+      fields.phone = form.elements.phone.value;
+      fields.confirm_password = form.elements['register-confirm'].value;
+      if (fields.password !== fields.confirm_password) {
+        message.className = 'error';
+        message.textContent = 'The passwords do not match.';
+        return;
+      }
+    }
     const response = await fetch(signingIn ? '/api/login' : '/api/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        email: form.elements.email.value,
-        password: form.elements.password.value,
-      }),
+      body: JSON.stringify(fields),
     });
     const result = await response.json();
     if (!response.ok) {

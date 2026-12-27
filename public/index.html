@@ -8,7 +8,9 @@
   <script src="/theme.js"></script>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/modern.css">
+  <link rel="stylesheet" href="/password-fields.css">
   <script defer src="/signup.js"></script>
+  <script defer src="/password-fields.js"></script>
 </head>
 <body class="account">
   <label class="theme-switch" title="Toggle dark theme">
@@ -37,12 +39,24 @@
       <p class="page-kicker">YOUR WORKSPACE</p>
       <h2>Create your account</h2>
       <p class="account-subtitle">Get organized, together.</p>
+      <div class="registration-only name-fields">
+        <div><label for="first-name">First name</label><input id="first-name" autocomplete="given-name" maxlength="60" required></div>
+        <div><label for="last-name">Last name</label><input id="last-name" autocomplete="family-name" maxlength="60" required></div>
+      </div>
       <label for="email">Email</label>
       <input id="email" type="email" autocomplete="email" required maxlength="254">
+      <div class="registration-only">
+        <label for="phone">Phone number <span class="field-optional">(optional)</span></label>
+        <input id="phone" type="tel" autocomplete="tel" maxlength="32" placeholder="+1 555 123 4567">
+      </div>
       <label for="password">Password</label>
       <input id="password" type="password" autocomplete="new-password" required minlength="12" aria-describedby="hint">
       <small id="hint">Use at least 12 characters.</small>
-      <button disabled>Create account</button>
+      <div class="registration-only">
+        <label for="register-confirm">Confirm password</label>
+        <input id="register-confirm" type="password" autocomplete="new-password" required minlength="12">
+      </div>
+      <button type="submit" disabled>Create account</button>
       <p id="switch">Already registered? <a href="/login">Sign in</a></p>
       <p role="status"></p>
     </form>
