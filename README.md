@@ -27,6 +27,9 @@ Press Ctrl+C in the terminal to stop the server. Set PORT to use a different por
 
 - The **sidebar** opens Boards, My tasks, All cards, Calendar and Archive. Inside a
   board, Calendar and Archive show that board only. On a phone it is a bottom bar.
+- **Search**, or Ctrl+K, finds boards and cards across everything you can open.
+- A new board can start blank or from a **template**: To-do list, Project, Weekly planner or Event.
+- On a phone, open a card and choose **… → Move to…** instead of dragging.
 - **Assistant** opens a side panel with Ask AI, Chat and Activity.
 - After archiving or moving a card, **Undo** puts it back in the same place.
 - The **…** buttons hold less common actions, such as renaming, duplicating and deleting.

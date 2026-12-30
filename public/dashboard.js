@@ -90,6 +90,8 @@ function edit(action, item, listId, wholeBoard = !insideBoard) {
   find('#action').textContent = action + ' ' + type;
   find('#field-name').textContent = listId ? 'Card title' : wholeBoard ? 'Board name' : 'List name';
   input.value = item?.title || '';
+  find('#templates').hidden = !(wholeBoard && action === 'Create');
+  find('#templates input').checked = true;
   find('#assignments').hidden = !listId || deleting;
   if (listId && !deleting) showPeople(item?.assignees || []);
   find('#date-field').hidden = !listId || deleting;
@@ -152,6 +154,7 @@ find('dialog form').onsubmit = async event => {
   try {
     const path = cardList ? collection + '/' + cardList + '/cards' : editingBoard ? 'boards' : collection;
     const fields = cardList ? cardFields() : { title: input.value };
+    if (operation === 'Create' && editingBoard) fields.template = find('#templates :checked').value || undefined;
     if (operation === 'Create') await api(path, 'POST', fields);
     if (operation === 'Rename' || operation === 'Edit') await api(path + '/' + target.id, 'PATCH', fields);
     if (operation === 'Delete') await api(path + '/' + target.id, 'DELETE');
@@ -251,7 +254,7 @@ function filterBoards() {
     if (!board.hidden) count++;
   }
   find('#board-count').textContent = count + (count === 1 ? ' board' : ' boards');
-  notice.textContent = count ? '' : query ? 'No matching boards.' : 'Create your first board to get started.';
+  notice.textContent = count || !query ? '' : 'No matching boards.';
 }
 search.oninput = filterBoards;
 
@@ -293,6 +296,32 @@ function tile(item, cards) {
     ]));
   }
   grid.append(card);
+}
+
+// A screen with nothing on it says what belongs there and how to begin.
+function emptyScreen(title, text, label, action) {
+  const box = document.createElement('div');
+  box.className = 'empty-screen';
+  const heading = document.createElement('h2');
+  heading.textContent = title;
+  const detail = document.createElement('p');
+  detail.textContent = text;
+  box.append(heading, detail);
+  if (label) box.append(actionButton(label, action, notice));
+  return box;
+}
+
+function firstSteps() {
+  if (!insideBoard) {
+    return emptyScreen('Create your first board', 'A board holds one plan: a project, your week, an event. Start blank or pick a template.',
+      'Create a board', () => edit('Create'));
+  }
+  if (readOnly) return emptyScreen('No lists yet', 'Lists and cards will show up here when an editor adds them.');
+  return emptyScreen('This board is empty', 'Lists are the steps your cards move through. Begin with these three, or add your own list.',
+    'Add To do, Doing and Done', async () => {
+      for (const title of ['To do', 'Doing', 'Done']) await api(collection, 'POST', { title });
+      await load();
+    });
 }
 
 function showTeam(members) {
@@ -352,7 +381,8 @@ async function renderBoard() {
     grid.replaceChildren();
     items.forEach(item => tile(item, groups.get(item.id) || []));
     if (insideBoard) grid.append(create);
-    notice.textContent = items.length ? '' : readOnly ? 'No lists yet.' : 'Create your first ' + kind + ' to get started.';
+    notice.textContent = '';
+    find('#empty').replaceChildren(...(items.length ? [] : [firstSteps()]));
     if (!insideBoard) {
       if (operation === 'Create' || operation === 'Rename') search.value = '';
       find('#finder').hidden = !items.length;
@@ -376,6 +406,8 @@ window.addEventListener('pagehide', () => {
   membersById.clear();
   find('#people').replaceChildren();
   find('#confirm').close();
+  moveDialog.close();
+  find('#empty').replaceChildren();
   find('#sharing').close();
   sidePanel.close();
   find('#open-activity').hidden = true;
@@ -426,20 +458,22 @@ async function returnCard(id, source, destination, before) {
   await load();
 }
 
-async function moveCard(row, stack, before) {
-  const id = row.dataset.card;
-  const source = row.parentElement.dataset.list;
-  const destination = Number(stack.dataset.list);
+async function relocate(id, source, destination, before) {
   const next = nextCard(id);
-  const target = before ? Number(before.dataset.card) : null;
-  if (Number(source) === destination && target === next) return; // Dropped where it was.
+  if (source === destination && before === next) return; // Already there.
+  await placeCard(id, source, destination, before);
+  await load();
+  const title = boardCards.find(card => card.id === id)?.title;
+  const list = boardLists.find(item => item.id === destination)?.title;
+  toast.show('Moved “' + title + '”' + (source === destination ? '.' : ' to ' + list + '.'),
+    () => returnCard(id, destination, source, next));
+}
+
+async function moveCard(row, stack, before) {
+  const id = Number(row.dataset.card);
   grid.inert = true;
   try {
-    await placeCard(id, source, destination, target);
-    await load();
-    const title = boardCards.find(card => card.id === Number(id))?.title;
-    const list = boardLists.find(item => item.id === destination)?.title;
-    toast.show('Moved “' + title + '”' + (Number(source) === destination ? '.' : ' to ' + list + '.'), () => returnCard(id, destination, Number(source), next));
+    await relocate(id, Number(row.parentElement.dataset.list), Number(stack.dataset.list), before ? Number(before.dataset.card) : null);
   } catch (error) {
     notice.textContent = error.message;
   } finally {

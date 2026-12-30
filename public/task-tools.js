@@ -135,6 +135,7 @@ const taskTools = (() => {
   const leaveCard = async () => !hasUnsavedWork() ||
     ask('Discard your changes?', 'This card has edits or a comment you have not saved.', 'Discard changes');
   const cardMenu = createMenu('Card options', [
+    { text: 'Move to…', run: () => fromWindow((card, done) => { done(); moveDialog.open(card); }) },
     { text: 'Duplicate card', run: () => fromWindow(duplicate) },
     { text: 'Archive card', run: () => fromWindow(archive) },
     { text: 'Delete card', danger: true, run: () => {
@@ -283,7 +284,14 @@ const taskTools = (() => {
     const count = document.createElement('span'); count.textContent=cards.length + (cards.length===1?' card':' cards');
     heading.append(label,count); pane.append(heading);
     if (!cards.length) {
-      const empty=document.createElement('p'); empty.className='task-empty'; empty.textContent=isFiltered()?'No matching cards.':view==='archive'?'No archived cards.':view==='mine'?'No cards assigned to you yet.':'Create a card to get started.'; pane.append(empty); return;
+      const toBoards=insideBoard?null:'Go to your boards';
+      const screens={
+        mine:['No cards assigned to you yet.','When someone picks you under “Assigned to” on a card, it shows up here.',toBoards],
+        all:['No cards yet.','Cards from every board you can open are listed here. Add the first one on a board.',toBoards],
+        archive:['No archived cards.','Archive a card you are done with. It waits here, and you can restore it any time.'],
+      };
+      pane.append(isFiltered()?emptyScreen('No matching cards.','Try other words, or clear the filters.')
+        :emptyScreen(...screens[view],()=>tabs.find(tab=>tab.dataset.taskView==='boards').click())); return;
     }
     const list=document.createElement('div'); list.className='task-results';
     for (const card of cards) {

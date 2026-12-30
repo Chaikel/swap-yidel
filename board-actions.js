@@ -7,6 +7,7 @@ const { validLabels, saveCard } = require('./labels');
 const { visibleBoards } = require('./members');
 const { saveRepeat } = require('./repeats');
 const { PRIORITIES, savePriority } = require('./tasks');
+const { isTemplate, fillBoard } = require('./templates');
 
 // An expected failure whose message is safe to show.
 class ActionError extends Error {
@@ -61,11 +62,20 @@ function checkDetails(db, board, { assignees, description, due_date, labels, che
   }
 }
 
-function createBoard(db, user, title) {
-  const board = db.prepare('INSERT INTO boards (owner_id, title) VALUES (?, ?) RETURNING id, title')
-    .get(user, cleanTitle(title));
-  recordActivity(db, board.id, user, 'Created board', board.title);
-  return { ...board, role: 'owner' };
+function createBoard(db, user, title, template) {
+  const name = cleanTitle(title);
+  if (template !== undefined && !isTemplate(template)) throw new ActionError(400, 'Choose an available template.');
+  db.exec('BEGIN');
+  try {
+    const board = db.prepare('INSERT INTO boards (owner_id, title) VALUES (?, ?) RETURNING id, title').get(user, name);
+    if (template) fillBoard(db, board.id, template);
+    recordActivity(db, board.id, user, 'Created board', board.title);
+    db.exec('COMMIT');
+    return { ...board, role: 'owner' };
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 }
 
 function createList(db, user, boardId, title) {
