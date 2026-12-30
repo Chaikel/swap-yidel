@@ -11,4 +11,7 @@ async function chooseOption(page, menu, option) {
 
 const openAccountMenu = page => page.locator('#account-button').click();
 
-module.exports = { openPanel, chooseOption, openAccountMenu };
+// Answers one of the app's own confirmation windows.
+const confirm = page => page.locator('#confirm-yes').click();
+
+module.exports = { confirm, openPanel, chooseOption, openAccountMenu };

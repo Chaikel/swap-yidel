@@ -1,0 +1,41 @@
+/* The card window, questions and the Undo message. Colors come from modern.css. */
+.dialog-head { display: flex; align-items: center; justify-content: space-between; padding-right: 16px; }
+.boards .dialog-head h2 { min-width: 0; }
+.editor-side[hidden], .menu-wrap[hidden] { display: none; }
+.editor-side h3, .editor-side #attachment-section legend { margin: 0; padding: 0; color: var(--text); font: 650 16px/1.4 inherit; font-family: inherit; }
+.editor-side #attachment-section { margin: 26px 0 0; padding: 0; border: 0; min-width: 0; }
+#thread { margin: 8px 0; }
+#thread li { padding: 11px 0; }
+#thread li:first-child { border-top: 0; }
+#thread .chat-mention { color: var(--accent-ink); font-weight: 650; }
+#composer { margin-top: 10px; }
+#composer textarea { display: block; margin-top: 6px; }
+#mention-tools { display: inline-block; max-width: 60%; margin-right: 8px; }
+#composer #mention-member { width: 100%; margin: 8px 0 0; padding: 9px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; }
+.boards #post-comment { margin-top: 8px; padding: 9px 14px; border-radius: 9px; font-size: 14px; }
+.card-window { width: min(960px, 94vw); }
+@media (min-width: 801px) {
+  .card-window form { height: min(88dvh, 760px); }
+  .card-window .editor-body { flex: 1; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1.15fr) minmax(0, 1fr); min-height: 0; padding: 0; overflow: hidden; }
+  .card-window :is(.editor-main, .editor-side) { min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 24px 20px; }
+  .card-window .editor-side { border-left: 1px solid var(--border); }
+}
+@media (max-width: 800px) {
+  .editor-side { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border); }
+}
+
+#confirm { width: min(430px, 94%); }
+#confirm p { margin: 0; padding: 0 24px 20px; color: var(--muted); font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.boards #confirm h2 { padding-bottom: 8px; font-size: 22px; }
+#confirm footer { justify-content: flex-end; }
+#confirm-no { background: transparent; color: var(--text); border-color: var(--border-strong); }
+#confirm-yes.danger { background: var(--danger); color: var(--surface); border-color: var(--danger); }
+
+#toast { position: fixed; z-index: 4; left: 50%; bottom: 24px; display: flex; align-items: center; gap: 6px; max-width: min(520px, calc(100vw - 24px)); padding: 8px 10px 8px 18px; background: var(--text); color: var(--canvas); border-radius: 12px; box-shadow: var(--shadow-lg); transform: translateX(-50%); }
+#toast:not(.shown) { opacity: 0; pointer-events: none; }
+#toast p { min-height: 0; margin: 0; padding: 6px 8px 6px 0; color: inherit; font-size: 14px; overflow-wrap: anywhere; }
+#toast button { flex: none; width: auto; margin: 0; padding: 7px 11px; background: transparent; color: inherit; border: 0; border-radius: 8px; font-size: 14px; font-weight: 700; }
+#toast #toast-undo { text-decoration: underline; }
+#toast button:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
+#toast button[hidden] { display: none; }
+@media (max-width: 700px) { #toast { bottom: 82px; width: calc(100vw - 24px); } #toast p { flex: 1; } }

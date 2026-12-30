@@ -458,8 +458,8 @@ dialog footer button { border-radius: 9px; }
 .confirm-delete #save { background: var(--danger); color: var(--surface); }
 #clear-date, #cancel, #labels button, #checklist button { color: var(--muted); }
 #clear-date:hover, #cancel:hover, #labels button:hover, #checklist button:hover { color: var(--accent-ink); }
-#open-comments, #close-comments, .member-line button:last-child { color: var(--text); border-color: var(--border-strong); background: var(--surface); }
-#open-comments:hover, #close-comments:hover, .member-line button:last-child:hover { color: var(--accent-ink); background: var(--accent-wash); }
+.member-line button:last-child { color: var(--text); border-color: var(--border-strong); background: var(--surface); }
+.member-line button:last-child:hover { color: var(--accent-ink); background: var(--accent-wash); }
 #people label { border-radius: 9px; }
 #people label:has(:checked) { background: var(--accent-wash); }
 #people input, #items input[type="checkbox"] { accent-color: var(--accent); }

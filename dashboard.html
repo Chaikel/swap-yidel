@@ -17,7 +17,10 @@
 
   <link rel="stylesheet" href="/tasks.css">
   <link rel="stylesheet" href="/layout.css">
+  <link rel="stylesheet" href="/cards.css">
   <script defer src="/menu.js"></script>
+  <script defer src="/feedback.js"></script>
+  <script defer src="/people.js"></script>
   <script defer src="/dashboard.js"></script>
   <script defer src="/panel.js"></script>
   <script defer src="/task-tools.js"></script>
@@ -110,8 +113,9 @@
     </template>
     <dialog aria-labelledby="action">
       <form>
-        <h2 id="action"></h2>
+        <div class="dialog-head"><h2 id="action"></h2></div>
         <div class="editor-body">
+          <div class="editor-main">
           <label><span id="field-name">Board name</span><input required maxlength="80" autocomplete="off"></label>
           <div id="dictate-row" hidden>
             <button type="button" id="dictate"><span>Say the title</span></button>
@@ -140,6 +144,22 @@
             <div id="items"></div>
             <button type="button" id="add-item">+ Add item</button>
           </fieldset>
+          <p id="warning"></p>
+          </div>
+          <div class="editor-side" hidden>
+          <section id="discussion" aria-labelledby="discussion-title">
+            <h3 id="discussion-title">Comments</h3>
+            <ol id="thread"></ol>
+            <p id="comment-status" role="status"></p>
+            <div id="composer">
+              <label for="message">Add a comment</label>
+              <textarea id="message" rows="3" maxlength="2000"></textarea>
+              <div id="mention-tools">
+                <select id="mention-member" aria-label="Mention a board member"></select>
+              </div>
+              <button type="button" id="post-comment">Post comment</button>
+            </div>
+          </section>
           <fieldset id="attachment-section" hidden>
             <legend>Attachments</legend>
             <p id="attachment-status" role="status"></p>
@@ -150,12 +170,11 @@
               <button type="button" id="upload-attachment">Upload</button>
             </div>
           </fieldset>
-          <p id="warning"></p>
+          </div>
         </div>
         <footer>
           <p role="alert" class="error"></p>
           <button type="button" id="cancel">Cancel</button>
-          <button type="button" id="open-comments" hidden>Comments</button>
           <button id="save"></button>
         </footer>
       </form>
@@ -178,30 +197,19 @@
         <footer><button type="button" id="close-share">Done</button></footer>
       </form>
     </dialog>
-    <dialog id="discussion" aria-labelledby="discussion-title">
-      <form>
-        <h2 id="discussion-title">Comments</h2>
-        <div class="editor-body">
-          <strong id="topic"></strong>
-          <ol id="thread"></ol>
-          <p id="comment-status" role="status"></p>
-          <div id="composer">
-            <label for="message">Add a comment</label>
-            <textarea id="message" rows="3" maxlength="2000" required></textarea>
-            <div id="mention-tools">
-              <label for="mention-member">Mention a board member</label>
-              <select id="mention-member" aria-label="Mention a board member"></select>
-              <small>Choose a person above, or type @ followed by their email.</small>
-            </div>
-          </div>
-        </div>
-        <footer>
-          <button type="button" id="close-comments">Back to card</button>
-          <button id="post-comment">Post</button>
-        </footer>
+    <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+      <form method="dialog">
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-text"></p>
+        <footer><button value="no" id="confirm-no">Cancel</button><button value="yes" id="confirm-yes"></button></footer>
       </form>
     </dialog>
   </main>
+  <div id="toast">
+    <p role="status"></p>
+    <button type="button" id="toast-undo" hidden>Undo</button>
+    <button type="button" id="toast-close" aria-label="Dismiss message" hidden>×</button>
+  </div>
   <aside id="panel" aria-label="Assistant" hidden>
     <div class="panel-top">
       <div role="tablist" aria-label="Assistant sections">

@@ -1,4 +1,3 @@
-// Keep the card editor open behind the thread so drafts are independent.
 const discussion = find('#discussion');
 const thread = find('#thread');
 const message = find('#message');
@@ -13,16 +12,17 @@ function displayComment(comment) {
   row.dataset.id = comment.id;
   const author = document.createElement('strong');
   author.textContent = comment.author || 'Deleted account';
+  author.title = comment.author_email || '';
   const time = document.createElement('time');
   time.dateTime = comment.created_at;
   time.textContent = new Date(comment.created_at).toLocaleString();
   const body = document.createElement('p');
-  body.textContent = comment.body;
+  people.write(body, comment.body);
   row.append(author, time, body);
   if (comment.mine && !readOnly) {
     const version = threadVersion;
     row.append(actionButton('Delete comment', async () => {
-      if (!confirm('Delete your comment?')) return;
+      if (!await ask('Delete comment?', 'Your comment will be deleted for everyone.', 'Delete comment')) return;
       await api(threadPath + '/' + comment.id, 'DELETE');
       if (version !== threadVersion) return;
       row.remove();
@@ -32,18 +32,19 @@ function displayComment(comment) {
   thread.append(row);
 }
 
-find('#open-comments').onclick = async () => {
+// Comments sit beside the card's details. They save on their own, not with the card.
+async function showComments(card) {
   const version = ++threadVersion;
-  threadPath = 'boards/' + selected + '/cards/' + target.id + '/comments';
-  find('#topic').textContent = target.title;
+  threadPath = card && 'boards/' + selected + '/cards/' + card.id + '/comments';
   thread.replaceChildren();
   message.value = '';
+  commentStatus.textContent = '';
+  if (!card) return;
   message.disabled = readOnly;
-  find('#composer').hidden = post.hidden = readOnly;
+  find('#composer').hidden = readOnly;
   post.disabled = true;
   commentStatus.textContent = 'Loading comments…';
   populateMentions();
-  discussion.showModal();
   try {
     const comments = await api(threadPath);
     if (version !== threadVersion) return;
@@ -53,11 +54,14 @@ find('#open-comments').onclick = async () => {
   } catch (error) {
     if (version === threadVersion) commentStatus.textContent = error.message;
   }
-};
+}
 
-find('#discussion form').onsubmit = async event => {
-  event.preventDefault();
+post.onclick = async () => {
   if (readOnly || post.disabled) return;
+  if (!message.value.trim()) {
+    commentStatus.textContent = 'Write a comment first.';
+    return message.focus();
+  }
   const version = threadVersion;
   post.disabled = message.disabled = true;
   try {
@@ -65,6 +69,7 @@ find('#discussion form').onsubmit = async event => {
     if (version !== threadVersion) return;
     displayComment(comment);
     message.value = '';
+    find('[role=alert]').textContent = '';
     commentStatus.textContent = 'Comment posted.';
   } catch (error) {
     if (version === threadVersion) commentStatus.textContent = error.message;
@@ -76,21 +81,17 @@ find('#discussion form').onsubmit = async event => {
   }
 };
 
-find('#close-comments').onclick = () => discussion.close();
-discussion.onclose = () => {
-  threadVersion++;
-  thread.replaceChildren();
-  message.value = '';
-  find('#topic').textContent = '';
-};
+// The close event arrives late, after another window may have opened.
+dialog.addEventListener('close', () => { if (!dialog.open) showComments(null); });
 
 let commentRefresh = 0;
 async function refreshComments() {
+  if (!threadPath) return;
   const version = threadVersion;
   const refresh = ++commentRefresh;
   try {
     const comments = await api(threadPath);
-    if (!discussion.open || version !== threadVersion || refresh !== commentRefresh) return;
+    if (version !== threadVersion || refresh !== commentRefresh) return;
     thread.replaceChildren();
     comments.forEach(displayComment);
     commentStatus.textContent = comments.length ? '' : 'No comments yet.';

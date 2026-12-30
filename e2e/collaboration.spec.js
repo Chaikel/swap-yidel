@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { chooseOption } = require('./helpers');
+const { chooseOption, confirm } = require('./helpers');
 const { readFile } = require('node:fs/promises');
 
 test('attachments, mentions and live board history work across editor and viewer accounts', async ({ browser, baseURL }) => {
@@ -45,26 +45,24 @@ test('attachments, mentions and live board history work across editor and viewer
   const download = await downloadEvent;
   expect(await readFile(await download.path(), 'utf8')).toBe('test file bytes');
   await expect(viewer.locator('#attachment-list')).toBeVisible();
-  await editor.locator('#open-comments').click();
   await editor.locator('#message').fill('Please review');
-  await editor.locator('#mention-member').selectOption('collab-owner@example.org');
+  await editor.locator('#mention-member').selectOption({ label: 'collab-owner@example.org' });
   await expect(editor.locator('#message')).toHaveValue('Please review @[collab-owner@example.org] ');
   await editor.locator('#post-comment').click();
-  await expect(editor.locator('#thread')).toContainText('Please review @[collab-owner@example.org]');
+  await expect(editor.locator('#thread')).toContainText('Please review @collab-owner@example.org');
   await expect(owner.locator('#unread')).toHaveText('1');
   await owner.locator('#bell').click();
   await expect(owner.locator('#alert-list')).toContainText('mentioned you on');
   await owner.getByRole('link', { name: /mentioned you on/ }).click();
   await expect(owner.locator('#discussion')).toBeVisible();
   await expect(owner.locator('#thread')).toContainText('Please review');
-  await editor.locator('#close-comments').click();
   await expect(editor.locator('#description')).toHaveValue('Unsaved editor draft');
   await editor.locator('#cancel').click();
   await editor.reload();
   await editor.getByRole('button', {name:'Prototype', exact:true}).click();
   await expect(editor.locator('#attachment-list')).toContainText('draft.txt');
-  editor.once('dialog', confirm => confirm.accept());
   await editor.getByRole('button', {name:'Remove attachment draft.txt'}).click();
+  await confirm(editor);
   await expect(viewer.locator('#attachment-list')).not.toContainText('draft.txt');
   for (const page of [owner, editor, viewer]) await page.close();
 });

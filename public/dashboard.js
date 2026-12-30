@@ -15,10 +15,12 @@ const kind = insideBoard ? 'list' : 'board';
 let readOnly = false;
 let membersById = new Map();
 let boardLists = [];
+let boardCards = [];
+let me;
 
 function showPeople(ids) {
-  const people = find('#people');
-  people.replaceChildren();
+  const list = find('#people');
+  list.replaceChildren();
   for (const member of membersById.values()) {
     if (readOnly && !ids.includes(member.id)) continue;
     const label = document.createElement('label');
@@ -28,10 +30,11 @@ function showPeople(ids) {
     check.checked = ids.includes(member.id);
     const role = document.createElement('small');
     role.textContent = member.role;
-    label.append(check, member.email, role);
-    people.append(label);
+    label.title = member.email;
+    label.append(check, people.name(member), role);
+    list.append(label);
   }
-  if (!people.children.length) people.textContent = 'Unassigned';
+  if (!list.children.length) list.textContent = 'Unassigned';
 }
 let operation;
 let editingBoard = false;
@@ -55,6 +58,27 @@ async function api(path, method = 'GET', title) {
   return data;
 }
 
+let savedFields = '';
+function cardFields() {
+  return {
+    title: input.value,
+    assignees: [...find('#people').querySelectorAll(':checked')].map(box => Number(box.value)),
+    description: description.value,
+    priority: taskTools.priority(),
+    repeat: taskTools.repeat(),
+    due_date: due.value || null,
+    checklist: [...items.children].map(row => ({
+      title: row.querySelector('input[type=text]').value.trim(),
+      completed: row.querySelector('input[type=checkbox]').checked,
+    })),
+    labels: [...labelRows.children].map(row => ({
+      name: row.querySelector('input').value.trim(),
+      color: row.querySelector('select').value,
+    })),
+  };
+}
+const hasUnsavedWork = () => JSON.stringify(cardFields()) !== savedFields || !!message.value.trim();
+
 // Inside a board, wholeBoard edits the board itself instead of one of its lists.
 function edit(action, item, listId, wholeBoard = !insideBoard) {
   cardList = listId;
@@ -62,7 +86,6 @@ function edit(action, item, listId, wholeBoard = !insideBoard) {
   const type = listId ? 'card' : wholeBoard ? 'board' : 'list';
   operation = action;
   target = item;
-  find('#open-comments').hidden = !listId || action !== 'Edit';
   const deleting = action === 'Delete';
   find('#action').textContent = action + ' ' + type;
   find('#field-name').textContent = listId ? 'Card title' : wholeBoard ? 'Board name' : 'List name';
@@ -98,10 +121,15 @@ function edit(action, item, listId, wholeBoard = !insideBoard) {
     find('#cancel').textContent = 'Close';
     save.hidden = true;
   }
+  const saved = listId && action === 'Edit' ? item : null;
+  dialog.classList.toggle('card-window', !!saved);
+  find('.editor-side').hidden = !saved;
   dialog.showModal();
   voiceControl.showDictation(!!listId && action === 'Create');
-  showAttachmentSection(listId && action === 'Edit' ? item : null);
-  find('.editor-body').scrollTop = 0;
+  showAttachmentSection(saved);
+  showComments(saved);
+  for (const pane of dialog.querySelectorAll('.editor-body, .editor-main, .editor-side')) pane.scrollTop = 0;
+  savedFields = listId && !deleting ? JSON.stringify(cardFields()) : '';
   if (!deleting && !readOnly) input.select();
 }
 
@@ -115,25 +143,15 @@ find('#cancel').onclick = () => dialog.close();
 dialog.oncancel = event => { if (save.disabled) event.preventDefault(); };
 find('dialog form').onsubmit = async event => {
   event.preventDefault();
+  // Saving closes the window, so do not lose a comment that was never posted.
+  if (cardList && operation === 'Edit' && message.value.trim()) {
+    find('[role=alert]').textContent = 'Post or clear your comment first, then save.';
+    return message.focus();
+  }
   save.disabled = find('#cancel').disabled = true;
   try {
     const path = cardList ? collection + '/' + cardList + '/cards' : editingBoard ? 'boards' : collection;
-    const fields = { title: input.value };
-    if (cardList) {
-      fields.assignees = [...find('#people').querySelectorAll(':checked')].map(box => Number(box.value));
-      fields.description = description.value;
-      fields.priority = taskTools.priority();
-      fields.repeat = taskTools.repeat();
-      fields.due_date = due.value || null;
-      fields.checklist = [...items.children].map(row => ({
-        title: row.querySelector('input[type=text]').value.trim(),
-        completed: row.querySelector('input[type=checkbox]').checked,
-      }));
-      fields.labels = [...labelRows.children].map(row => ({
-        name: row.querySelector('input').value.trim(),
-        color: row.querySelector('select').value,
-      }));
-    }
+    const fields = cardList ? cardFields() : { title: input.value };
     if (operation === 'Create') await api(path, 'POST', fields);
     if (operation === 'Rename' || operation === 'Edit') await api(path + '/' + target.id, 'PATCH', fields);
     if (operation === 'Delete') await api(path + '/' + target.id, 'DELETE');
@@ -198,15 +216,15 @@ function showCards(column, listId, cards) {
     if (card.assignees.length) {
       const names = document.createElement('span');
       names.className = 'assigned';
-      names.textContent = 'Assigned to ' + card.assignees.map(id => membersById.get(id)?.email || 'Member').join(', ');
+      names.textContent = 'Assigned to ' + card.assignees.map(id => people.name(membersById.get(id))).join(', ');
       title.append(names);
     }
     title.onclick = () => edit('Edit', card, listId);
     const remove = document.createElement('button');
     remove.textContent = '×';
-    remove.setAttribute('aria-label', 'Delete card ' + card.title);
-    remove.title = 'Delete card';
-    remove.onclick = () => edit('Delete', card, listId);
+    remove.setAttribute('aria-label', 'Archive card ' + card.title);
+    remove.title = 'Archive card';
+    remove.onclick = () => taskTools.archive(card).catch(error => { notice.textContent = error.message; });
     row.append(title, remove);
     if (readOnly) {
       remove.remove();
@@ -281,10 +299,10 @@ function showTeam(members) {
   const team = find('#team');
   team.hidden = members.length < 2;
   team.setAttribute('aria-label', members.length + ' people on this board');
-  team.title = members.map(member => member.email).join('\n');
-  const people = members.slice(0, 4).map(member => member.email[0].toUpperCase());
-  if (members.length > 4) people.push('+' + (members.length - 4));
-  team.replaceChildren(...people.map(text => {
+  team.title = members.map(people.name).join('\n');
+  const initials = members.slice(0, 4).map(member => [...member.name][0].toUpperCase());
+  if (members.length > 4) initials.push('+' + (members.length - 4));
+  team.replaceChildren(...initials.map(text => {
     const person = document.createElement('span');
     person.textContent = text;
     return person;
@@ -303,7 +321,9 @@ async function renderBoard() {
   grid.classList.toggle('columns', insideBoard);
   if (!grid.children.length) notice.textContent = 'Loading…';
   try {
-    await renderAccountIdentity((await api('me')).email);
+    const account = await api('me');
+    me = account.id;
+    await renderAccountIdentity(account.email);
     if (insideBoard) {
       if (!/^[1-9]\d*$/.test(selected)) throw new Error('Board unavailable.');
       const board = await api('boards/' + selected);
@@ -327,6 +347,7 @@ async function renderBoard() {
     const items = await api(collection);
     boardLists = insideBoard ? items : [];
     const cards = insideBoard ? await api('boards/' + selected + '/cards') : [];
+    boardCards = cards;
     const groups = Map.groupBy(taskTools.filterBoard(cards), card => card.list_id);
     grid.replaceChildren();
     items.forEach(item => tile(item, groups.get(item.id) || []));
@@ -354,7 +375,7 @@ window.addEventListener('pagehide', () => {
   dialog.close();
   membersById.clear();
   find('#people').replaceChildren();
-  find('#discussion').close();
+  find('#confirm').close();
   find('#sharing').close();
   sidePanel.close();
   find('#open-activity').hidden = true;
@@ -386,15 +407,39 @@ function finishDrag() {
   dragging = null;
 }
 
+// The card below this one, so Undo can put it back in the same place.
+function nextCard(id) {
+  const card = boardCards.find(item => item.id === Number(id));
+  const list = boardCards.filter(item => item.list_id === card?.list_id);
+  return list[list.indexOf(card) + 1]?.id ?? null;
+}
+
+function placeCard(id, source, destination, before) {
+  return api(collection + '/' + source + '/cards/' + id + '/move', 'POST', { destination, before });
+}
+
+// Puts a card back. If the card below it has gone, it goes to the end of the list.
+async function returnCard(id, source, destination, before) {
+  const cards = await api('boards/' + selected + '/cards');
+  const found = cards.some(card => card.id === before && card.list_id === destination);
+  await placeCard(id, source, destination, found ? before : null);
+  await load();
+}
+
 async function moveCard(row, stack, before) {
   const id = row.dataset.card;
   const source = row.parentElement.dataset.list;
   const destination = Number(stack.dataset.list);
-  const path = collection + '/' + source + '/cards/' + id + '/move';
+  const next = nextCard(id);
+  const target = before ? Number(before.dataset.card) : null;
+  if (Number(source) === destination && target === next) return; // Dropped where it was.
   grid.inert = true;
   try {
-    await api(path, 'POST', { destination, before: before ? Number(before.dataset.card) : null });
+    await placeCard(id, source, destination, target);
     await load();
+    const title = boardCards.find(card => card.id === Number(id))?.title;
+    const list = boardLists.find(item => item.id === destination)?.title;
+    toast.show('Moved “' + title + '”' + (Number(source) === destination ? '.' : ' to ' + list + '.'), () => returnCard(id, destination, Number(source), next));
   } catch (error) {
     notice.textContent = error.message;
   } finally {
@@ -574,6 +619,7 @@ function actionButton(label, action, status) {
       await action();
     } catch (error) {
       status.textContent = error.message;
+    } finally {
       button.disabled = false;
     }
   };
@@ -608,7 +654,7 @@ async function loadMembers() {
     const row = memberLine(member.email + ' · ' + member.role + (member.accepted ? '' : ' · Pending'));
     const label = member.accepted ? 'Remove' : 'Revoke';
     row.append(actionButton(label, async () => {
-      if (!confirm(label + ' access for ' + member.email + '?')) return;
+      if (!await ask(label + ' access?', member.email + (member.accepted ? ' will no longer be able to open this board.' : ' will no longer be able to accept this invitation.'), label)) return;
       await api(memberPath + '/' + member.id, 'DELETE');
       shareStatus.textContent = member.accepted ? 'Member removed.' : 'Invitation revoked.';
       await loadMembers();

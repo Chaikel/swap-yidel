@@ -28,6 +28,7 @@ Press Ctrl+C in the terminal to stop the server. Set PORT to use a different por
 - The **sidebar** opens Boards, My tasks, All cards, Calendar and Archive. Inside a
   board, Calendar and Archive show that board only. On a phone it is a bottom bar.
 - **Assistant** opens a side panel with Ask AI, Chat and Activity.
+- After archiving or moving a card, **Undo** puts it back in the same place.
 - The **…** buttons hold less common actions, such as renaming, duplicating and deleting.
 - Your **avatar** opens account settings, the theme switch and Log out.
 - The connection status appears in the top bar only while Tack is reconnecting.
@@ -95,16 +96,17 @@ localhost address only works on the computer running Tack.
 Owners and editors can open a card, check one or more people under Assigned to,
 then save. Uncheck a person to remove their assignment. The owner and accepted
 members are eligible, including viewers. Assignments do not grant edit access.
-Board members can see member emails.
+Board members see each other's display names, or the email when no name is set. Emails
+stay visible in the Share window and when pointing at a name.
 Removing a member clears their assignments only on that board.
 
 ## Card comments
 
-Open a saved card and select Comments. Owners and editors can post up to
+Open a saved card to see its comments beside the details. Owners and editors can post up to
 2,000 characters and delete their own comments. Viewers can read the thread.
-Each comment shows the author's account email and the time in your local zone.
+Each comment shows the author's name and the time in your local zone.
 
-Post saves the comment immediately. Back to card keeps unsaved card edits.
+**Post comment** saves it immediately, separately from unsaved card edits.
 Canceling card edits does not undo a posted comment. Open threads show new replies automatically. Moving a card retains the thread. Deleting the card removes it.
 
 ## Live updates
@@ -148,7 +150,7 @@ embedded previews; don't open attachments from untrusted people. Removing a card
 or board permanently deletes its files. Include the SQLite database in backups.
 
 In comments, choose a member in the mention selector or type `@email@domain`
-(`@[email@domain]` is also accepted). Only current board members are eligible.
+(`@[email@domain]` and `@[Display Name]` also work; a name shared by two members does not). Only current board members are eligible.
 Mentioned members receive their normal comment notification labeled **mentioned
 you**, with its direct link and one unread count rather than duplicate alerts.
 
@@ -227,7 +229,7 @@ day. Comments, files, labels and assignees stay.
 - Use **All cards** to search authorized boards, lists, card titles and descriptions. Filter by priority, assignee, label or due date; board filters temporarily disable drag/reorder to keep hidden cards in position.
 - View deadlines in a monthly **Calendar**. Drag a card to another visible day to change its due date, or focus it and use Alt (Option on Mac) with the arrow keys: left and right move it a day, up and down a week. Viewers cannot move cards. On touch screens, open the card to change its date.
 - Set a card's priority from No priority, Low, Medium, High or Urgent.
-- **Archive card** hides it from the active board, counts, My tasks, search and calendar. Restore from **Archive** to the original list, at its end. Archived cards keep their details, attachments, assignments, existing comments and notifications. Restore them before editing, adding comments or changing files. Deleting a list or board still permanently deletes all of its cards, including archived cards.
+- **Archive card**, in a card's … menu or with its × button, hides it from the active board, counts, My tasks, search and calendar. Restore from **Archive** to the original list, at its end. Archived cards keep their details, attachments, assignments, existing comments and notifications. Restore them before editing, adding comments or changing files. Deleting a list or board still permanently deletes all of its cards, including archived cards.
 - **Duplicate card** copies saved title, description, due date, priority, labels and checklist. **Duplicate board**, available to its owner, creates a private copy of its lists and active cards. Copies do not transfer comments, attachments, members, assignments or notifications.
 
 All task details are saved in the same SQLite database, with no new dependencies. Existing cards remain unchanged on upgrade. Owners and editors can archive, restore and duplicate cards within their authorized boards; viewers can see permitted cards but cannot modify them.

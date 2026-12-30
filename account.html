@@ -48,7 +48,8 @@
         <input disabled id="profile-phone" type="tel" autocomplete="tel" maxlength="32">
         <small class="private-note">Your phone number is private and is not used for sign-in.</small>
         <label for="display-name">Display name</label>
-        <input disabled id="display-name" autocomplete="nickname" maxlength="40" placeholder="Your name">
+        <input disabled id="display-name" autocomplete="nickname" maxlength="40" placeholder="Your name" aria-describedby="display-name-hint">
+        <small id="display-name-hint">People on your boards see this name instead of your email.</small>
         <label for="avatar-color">Avatar color</label>
         <select disabled id="avatar-color">
           <option value="blue">Blue</option>

@@ -1,5 +1,7 @@
 const { recordActivity } = require('./activity-history');
 const { saveMentions } = require('./mentions');
+const { shownName } = require('./names');
+
 function commentText(value) {
   if (typeof value !== 'string' || value.includes('\0')) return null;
   const text = value.trim();
@@ -27,7 +29,7 @@ function commentRoutes(router) {
 
   router.get(path, requireCard, (req, res) => {
     const rows = req.app.locals.db.prepare(`
-      SELECT c.id, c.body, c.created_at, u.email AS author, c.author_id
+      SELECT c.id, c.body, c.created_at, ${shownName()} AS author, u.email AS author_email, c.author_id
       FROM comments c LEFT JOIN users u ON u.id = c.author_id
       WHERE c.card_id = ? ORDER BY c.id
     `).all(req.cardId);
@@ -51,7 +53,8 @@ function commentRoutes(router) {
       recordActivity(db, req.board.id, req.user.id, 'Commented on card', req.commentCardTitle);
       db.exec('COMMIT');
     } catch (error) { db.exec('ROLLBACK'); throw error; }
-    res.status(201).json({ ...comment, author: req.user.email, mine: true });
+    const { name } = db.prepare(`SELECT ${shownName()} AS name FROM users u WHERE u.id = ?`).get(req.user.id);
+    res.status(201).json({ ...comment, author: name, author_email: req.user.email, mine: true });
   });
 
   router.delete(path + '/:commentId', requireCard, (req, res) => {

@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { openPanel } = require('./helpers');
+const { openPanel, confirm } = require('./helpers');
 
 async function team(browser, baseURL, name, { viewport, helper = false } = {}) {
   const pages = {};
@@ -81,9 +81,9 @@ test('live messages, typing, mentions and unread counts work across accounts', a
   await expect(viewer.locator('#chat-form')).toBeHidden();
   await expect(viewer.locator('#chat-badge')).toBeHidden();
 
-  owner.once('dialog', dialog => dialog.accept());
   await owner.locator('.chat-message').first().hover();
   await owner.locator('.chat-delete').first().click();
+  await confirm(owner);
   for (const page of [owner, editor, viewer]) await expect(page.locator('.chat-message')).toHaveCount(1);
   await close();
 });
