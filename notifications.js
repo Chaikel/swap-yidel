@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const { shownName } = require('./names');
 
 router.get('/', (req, res) => {
   const db = req.app.locals.db;
@@ -7,7 +8,7 @@ router.get('/', (req, res) => {
     SELECT n.id, n.id AS position, CASE WHEN n.kind = 'comment' AND EXISTS (
         SELECT 1 FROM comment_mentions cm WHERE cm.comment_id = n.comment_id AND cm.recipient = n.recipient
       ) THEN 'mention' ELSE n.kind END AS kind, n.created_at, n.unread, n.board_id, n.card_id,
-      u.email AS actor, b.title AS board, c.title AS card
+      ${shownName()} AS actor, b.title AS board, c.title AS card
     FROM notifications n
     JOIN boards b ON b.id = n.board_id
     LEFT JOIN users u ON u.id = n.actor
@@ -15,7 +16,7 @@ router.get('/', (req, res) => {
     WHERE n.recipient = :user
     UNION ALL
     SELECT 'chat-' || m.id, m.id, 'chat-mention', m.created_at, cm.unread, m.board_id, NULL,
-      u.email, b.title, NULL
+      ${shownName()}, b.title, NULL
     FROM chat_mentions cm
     JOIN chat_messages m ON m.id = cm.message_id
     JOIN boards b ON b.id = m.board_id

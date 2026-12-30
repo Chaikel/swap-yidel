@@ -8,7 +8,8 @@ let pendingRefresh = false;
 const liveState = find('#live-state');
 
 function clearBoard() {
-  discussion.close();
+  find('#confirm').close();
+  toast.hide();
   dialog.close();
   sharing.close();
   boardChat.reset();
@@ -66,7 +67,7 @@ function connectLive() {
       retryDelay = 1000;
       liveState.textContent = 'Live';
       liveState.classList.remove('offline');
-      if (discussion.open) refreshComments();
+      refreshComments();
       boardChat.reconnected();
       if (initialLoad) {
         clearTimeout(initialLoad);
@@ -89,7 +90,7 @@ function connectLive() {
       return;
     }
     if (change.type === 'comments') {
-      if (discussion.open && target?.id === change.card) refreshComments();
+      if (dialog.open && target?.id === change.card) refreshComments();
       return;
     }
     refreshBoard();

@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { chooseOption } = require('./helpers');
 
 test('a weekly card saves its repeat and shows when it returns', async ({ page }) => {
   const data = { email: 'recurring@example.org', password: 'sample test password' };
@@ -33,11 +34,9 @@ test('a weekly card saves its repeat and shows when it returns', async ({ page }
   await expect(repeat).toHaveValue('weekly');
   await expect(page.locator('#repeat-weekday option:checked')).toHaveText('Sunday');
   await expect(page.locator('#repeat-list option:checked')).toHaveText('Done');
-  let prompt;
-  page.once('dialog', dialog => { prompt = dialog.message(); dialog.accept(); });
-  await page.getByRole('button', { name: 'Archive card', exact: true }).click();
+  await chooseOption(page, 'Card options', 'Archive card');
   await expect(card).toHaveCount(0);
-  expect(prompt).toMatch(/Returns Sun, \w+ \d+ because it repeats/);
+  await expect(page.locator('#toast')).toContainText(/Returns Sun, \w+ \d+ because it repeats/);
   await page.getByRole('button', { name: 'Archive', exact: true }).click();
   await expect(page.locator('#task-workspace .task-repeat-badge')).toHaveText(/^Returns Sun, \w+ \d+$/);
   await page.getByRole('button', { name: 'Restore Water plants' }).click();

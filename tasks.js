@@ -1,6 +1,7 @@
 const { visibleBoards, ownerOnly } = require('./members');
 const { recordActivity } = require('./activity-history');
 const { loadRepeat } = require('./repeats');
+const { shownName } = require('./names');
 const PRIORITIES = ['none', 'low', 'medium', 'high', 'urgent'];
 const active = alias => `NOT EXISTS (SELECT 1 FROM card_task_details d WHERE d.card_id = ${alias}.id AND d.archived = 1)`;
 
@@ -38,7 +39,7 @@ explorer.get('/', (req, res) => {
       .all({ user: req.user.id, archived: Number(view === 'archive'), mine: Number(view === 'mine'), calendar: Number(view === 'calendar') });
   // Attach labels and assignees only from already-authorized card IDs.
   const labels = db.prepare('SELECT name, color FROM labels WHERE card_id = ? ORDER BY id');
-  const assignees = db.prepare(`SELECT u.id, u.email FROM card_assignments a JOIN users u ON u.id=a.user_id
+  const assignees = db.prepare(`SELECT u.id, u.email, ${shownName()} AS name FROM card_assignments a JOIN users u ON u.id=a.user_id
     WHERE a.card_id=? ORDER BY u.email`);
   for (const card of cards) {
     card.labels = labels.all(card.id);

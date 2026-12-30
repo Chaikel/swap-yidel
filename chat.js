@@ -4,12 +4,13 @@ const { commentText } = require('./comments');
 const { boardAudience } = require('./live');
 const { visibleBoards } = require('./members');
 const { mentionedMembers } = require('./mentions');
+const { shownName } = require('./names');
 
 const pageSize = 50;
 const burst = { messages: 20, period: 10000 };
 
 const messageColumns = `
-  SELECT m.id, m.body, m.created_at, m.author_id, m.client_id, u.email AS author,
+  SELECT m.id, m.body, m.created_at, m.author_id, m.client_id, ${shownName()} AS author, u.email AS author_email,
     EXISTS (SELECT 1 FROM chat_mentions cm WHERE cm.message_id = m.id AND cm.recipient = :user) AS mentions_me
   FROM chat_messages m LEFT JOIN users u ON u.id = m.author_id
 `;
@@ -124,7 +125,7 @@ router.post('/:id/messages', requireWriter, (req, res) => {
   });
   publish(req, boardAudience(db, req.board.id), { type: 'chat', board: req.board.id });
   if (mentioned.length) publish(req, mentioned, { type: 'notifications' });
-  res.status(201).json(present({ ...message, author: req.user.email }, user));
+  res.status(201).json(present(db.prepare(messageColumns + 'WHERE m.id = :id').get({ user, id: message.id }), user));
 });
 
 router.delete('/:id/messages/:messageId', requireWriter, (req, res) => {

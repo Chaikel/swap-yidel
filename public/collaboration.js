@@ -84,7 +84,7 @@ async function refreshAttachments() {
       row.append(info);
       if (file.can_delete && !readOnly) {
         const remove = actionButton('Remove', async () => {
-          if (!confirm('Remove attachment “' + file.filename + '”?')) { remove.disabled = false; return; }
+          if (!await ask('Remove file?', '“' + file.filename + '” will be deleted for everyone.', 'Remove file')) return;
           await api(attachmentPath + '/' + file.id, 'DELETE');
           if (view === attachmentVersion) await refreshAttachments();
         }, attachmentStatus);
@@ -141,22 +141,21 @@ uploadAttachment.onclick = async () => {
   }
 };
 
-dialog.addEventListener('close', () => showAttachmentSection(null));
+dialog.addEventListener('close', () => { if (!dialog.open) showAttachmentSection(null); });
 
 const mentionSelect = find('#mention-member');
 function populateMentions() {
-  mentionSelect.replaceChildren(new Option('Select a member…', ''));
-  const myEmail = find('#identity').textContent.trim().toLowerCase();
+  mentionSelect.replaceChildren(new Option('Mention someone…', ''));
   for (const member of membersById.values()) {
-    if (member.email.toLowerCase() === myEmail) continue;
-    mentionSelect.add(new Option(member.email, member.email));
+    if (member.id === me) continue;
+    mentionSelect.add(new Option(people.name(member), member.id));
   }
   find('#mention-tools').hidden = readOnly || mentionSelect.options.length < 2;
 }
 mentionSelect.onchange = () => {
   if (!mentionSelect.value || readOnly) return;
   const preceding = message.value[message.selectionStart - 1];
-  const token = (preceding && !/[\s(,;:]/.test(preceding) ? ' ' : '') + '@[' + mentionSelect.value + '] ';
+  const token = (preceding && !/[\s(,;:]/.test(preceding) ? ' ' : '') + people.mention(membersById.get(Number(mentionSelect.value)));
   mentionSelect.value = '';
   if (message.value.length - (message.selectionEnd - message.selectionStart) + token.length > 2000) {
     commentStatus.textContent = 'This comment is too long to add another mention.';

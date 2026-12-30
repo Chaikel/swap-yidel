@@ -302,13 +302,7 @@ dialog input:disabled, dialog textarea:disabled { color: inherit; opacity: 1; }
 #people small { margin: 0 0 0 auto; text-transform: capitalize; color: #42614f; }
 .assigned { display: block; margin-top: 10px; font: 600 13px/1.5 system-ui; color: #285942; }
 
-#open-comments, #close-comments {
-  background: transparent;
-  border-color: #527769;
-  color: #16243a;
-  padding-inline: 10px;
-}
-#topic, #thread { overflow-wrap: anywhere; }
+#thread { overflow-wrap: anywhere; }
 #thread { list-style: none; padding: 0; }
 #thread li { border-top: 1px solid #16243a33; padding: 14px 0; }
 #thread time { display: block; font-size: 13px; color: #52665e; }

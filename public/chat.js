@@ -16,7 +16,6 @@ const boardChat = (() => {
   const send = find('#chat-send');
   const picker = find('#chat-picker');
   const path = 'chat/' + selected;
-  const mentionPattern = /(^|[\s(,;:])@(?:\[([^\]\r\n]{1,254})\]|([^\s()[\]<>;,!?]{1,254}))/g;
 
   let version = 0; // Changes on close, so late responses are ignored.
   let messages = new Map();
@@ -54,21 +53,6 @@ const boardChat = (() => {
 
   // Rendering
 
-  function writeBody(element, text) {
-    let end = 0;
-    for (const match of text.matchAll(mentionPattern)) {
-      const email = match[2] || match[3].replace(/[.:]+$/, '');
-      if (!/^[^\s@]+@[^\s@]+$/.test(email)) continue;
-      const start = match.index + match[1].length;
-      const mention = document.createElement('span');
-      mention.className = 'chat-mention';
-      mention.textContent = '@' + email;
-      element.append(text.slice(end, start), mention);
-      end = start + 1 + (match[2] ? email.length + 2 : email.length);
-    }
-    element.append(text.slice(end));
-  }
-
   function messageRow(item) {
     const row = document.createElement('li');
     row.className = 'chat-message';
@@ -78,6 +62,7 @@ const boardChat = (() => {
     heading.className = 'chat-author';
     const author = document.createElement('strong');
     author.textContent = item.mine ? 'You' : item.author || 'Deleted account';
+    author.title = item.author_email || '';
     const time = document.createElement('time');
     const date = new Date(item.created_at);
     time.dateTime = item.created_at;
@@ -85,7 +70,7 @@ const boardChat = (() => {
     time.textContent = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
     heading.append(author, time);
     const body = document.createElement('p');
-    writeBody(body, item.body);
+    people.write(body, item.body);
     row.append(heading, body);
     return row;
   }
@@ -95,10 +80,7 @@ const boardChat = (() => {
     row.dataset.message = item.id;
     if (item.mine && canPost) {
       const remove = actionButton('Delete', async () => {
-        if (!confirm('Delete your message?')) {
-          remove.disabled = false;
-          return;
-        }
+        if (!await ask('Delete message?', 'Your message will be deleted for everyone.', 'Delete message')) return;
         const view = version;
         await api(path + '/messages/' + item.id, 'DELETE');
         if (view === version) forget(item.id);
@@ -164,7 +146,7 @@ const boardChat = (() => {
       }
       if (item.id && !rows.has(item.id)) rows.set(item.id, savedRow(item));
       const row = item.id ? rows.get(item.id) : item.row;
-      row.classList.toggle('grouped', !newDay && !startsNew && previous.author === item.author &&
+      row.classList.toggle('grouped', !newDay && !startsNew && previous.author_email === item.author_email &&
         previous.mine === item.mine && date - new Date(previous.created_at) < 5 * 60 * 1000);
       wanted.push(row);
       previous = item;
@@ -190,7 +172,7 @@ const boardChat = (() => {
     if (removed.has(item.id)) return;
     messages.set(item.id, item);
     if (item.client_id) outbox = outbox.filter(waiting => waiting.client_id !== item.client_id);
-    if (item.author) stopTyping(item.author);
+    if (item.author_email) stopTyping(item.author_email);
   }
 
   function forget(id) {
@@ -367,9 +349,9 @@ const boardChat = (() => {
   }
 
   function showTyping() {
-    const people = [...typists.keys()];
-    typingLine.textContent = !people.length ? '' : people.length === 1 ? people[0] + ' is typing…'
-      : people.length === 2 ? people.join(' and ') + ' are typing…' : 'Several people are typing…';
+    const names = [...typists.keys()].map(people.nameFor);
+    typingLine.textContent = !names.length ? '' : names.length === 1 ? names[0] + ' is typing…'
+      : names.length === 2 ? names.join(' and ') + ' are typing…' : 'Several people are typing…';
   }
 
   function stopTyping(person) {
@@ -416,7 +398,7 @@ const boardChat = (() => {
     if (!body || !loaded || !canPost) return;
     const item = {
       body, client_id: crypto.randomUUID(), mine: true, created_at: new Date().toISOString(),
-      author: [...messages.values()].find(message => message.mine)?.author,
+      author_email: membersById.get(me)?.email,
     };
     item.row = messageRow(item);
     outbox.push(item);
@@ -455,15 +437,16 @@ const boardChat = (() => {
     const query = mentionQuery();
     const members = [...membersById.values()];
     if (query === null || members.some(member => member.email.toLowerCase() === query)) return closePicker();
-    choices = members.filter(member => member.id !== me && member.email.toLowerCase().includes(query))
-      .sort((a, b) => b.email.toLowerCase().startsWith(query) - a.email.toLowerCase().startsWith(query))
+    choices = members.filter(member => member.id !== me && (member.email + ' ' + member.name).toLowerCase().includes(query))
+      .sort((a, b) => b.name.toLowerCase().startsWith(query) - a.name.toLowerCase().startsWith(query))
       .slice(0, 8);
     if (!choices.length) return closePicker();
     picker.replaceChildren(...choices.map((member, index) => {
       const option = document.createElement('li');
       option.id = 'chat-choice-' + index;
       option.setAttribute('role', 'option');
-      option.textContent = member.email;
+      option.textContent = people.name(member);
+      option.title = member.email;
       option.onmousedown = event => {
         event.preventDefault(); // Keep the caret in the message.
         insertMention(member);
@@ -477,7 +460,7 @@ const boardChat = (() => {
   function insertMention(member) {
     const end = draft.selectionStart;
     const start = draft.value.lastIndexOf('@', end - mentionQuery().length - 1);
-    const token = '@[' + member.email + '] ';
+    const token = people.mention(member);
     closePicker();
     if (draft.value.length - (end - start) + token.length > draft.maxLength) {
       status.textContent = 'This message is too long to add another mention.';
@@ -485,11 +468,6 @@ const boardChat = (() => {
     }
     draft.setRangeText(token, start, end, 'end');
     draftChanged();
-  }
-
-  let me;
-  async function identify() {
-    if (me === undefined) me = (await api('me')).id;
   }
 
   function draftChanged() {
@@ -536,7 +514,6 @@ const boardChat = (() => {
   let starting;
   async function start(focus) {
     status.textContent = 'Loading messages…';
-    identify().catch(() => {});
     const view = version;
     await sync(true);
     if (view !== version) return;

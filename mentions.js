@@ -6,7 +6,9 @@ function mentionedMembers(text, members, actor) {
   const found = new Set();
   for (const match of text.matchAll(/(?:^|[\s(,;:])@(?:\[([^\]\r\n]{1,254})\]|([^\s()[\]<>;,!?]{1,254}))/g)) {
     const candidate = (match[1] || match[2].replace(/[.:]+$/, '')).toLowerCase();
-    const member = members.find(person => person.email.toLowerCase() === candidate);
+    // A name in brackets counts only when it belongs to one member.
+    const named = match[1] ? members.filter(person => person.name?.toLowerCase() === candidate) : [];
+    const member = members.find(person => person.email.toLowerCase() === candidate) || (named.length === 1 && named[0]);
     if (member && member.id !== actor) found.add(member.id);
   }
   return [...found];

@@ -112,7 +112,7 @@ test('manage ordered lists and confirm deletion', async ({ page }) => {
   await page.reload();
   await expect(titles).toHaveText(['To do', 'In progress', 'Done']);
   await chooseOption(page, 'Options for To do', 'Delete');
-  await page.getByText('Cancel').click();
+  await page.locator('#cancel').click();
   await expect(titles).toHaveCount(3);
   await chooseOption(page, 'Options for To do', 'Delete');
   await page.locator('#save').click();
@@ -148,10 +148,13 @@ test('create, edit and delete cards without disturbing neighboring cards', async
   await page.reload();
   await expect(today.locator('.stack button:first-child')).toHaveText(['Write report', 'Review']);
   await expect(later.locator('.stack')).toBeEmpty();
-  const remove = today.getByRole('button', { name: 'Delete card Review' });
-  await remove.click();
-  await page.getByText('Cancel').click();
-  await remove.click();
+  const remove = async () => {
+    await today.getByText('Review', { exact: true }).click();
+    await chooseOption(page, 'Card options', 'Delete card');
+  };
+  await remove();
+  await page.locator('#cancel').click();
+  await remove();
   await page.locator('#save').click();
   await expect(today.locator('.stack button:first-child')).toHaveText(['Write report']);
 });

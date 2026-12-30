@@ -1,3 +1,4 @@
+const { shownName } = require('./names');
 const express = require('express');
 const { recordActivity } = require('./activity-history');
 const { requireUser } = require('./auth');
@@ -31,7 +32,7 @@ function attachmentRoutes(router) {
     }
     next();
   }
-  const metadata = `a.id, a.filename, length(a.content) AS size, a.created_at, a.uploader, u.email AS uploaded_by`;
+  const metadata = `a.id, a.filename, length(a.content) AS size, a.created_at, a.uploader, ${shownName()} AS uploaded_by`;
   const responseRow = (row, req) => {
     const { uploader, ...file } = row;
     return { ...file, can_delete: !req.attachmentCard.archived && (req.board.role === 'owner' || (req.board.role === 'editor' && uploader === req.user.id)) };

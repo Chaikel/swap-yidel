@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { confirm } = require('./helpers');
 
 test('owner invites a viewer and editor, with decline, re-invite and removal', async ({ browser, baseURL }) => {
   async function account(name) {
@@ -52,8 +53,8 @@ test('owner invites a viewer and editor, with decline, re-invite and removal', a
   await expect(viewer.locator('#create')).toBeHidden();
   await owner.locator('#close-share').click();
   await owner.locator('#share').click();
-  owner.once('dialog', dialog => dialog.accept());
   await owner.locator('.member-line').filter({ hasText: 'viewer@example.org' }).getByText('Remove').click();
+  await confirm(owner);
   await expect(owner.locator('#share-status')).toHaveText('Member removed.');
   await viewer.reload();
   await expect(viewer.locator('#notice')).toHaveText('Board unavailable.');
@@ -94,8 +95,8 @@ test('assign multiple members, move a card, unassign and revoke membership', asy
   await owner.reload();
   await expect(owner.locator('.assigned')).toHaveText('Assigned to writer@example.org');
   await owner.locator('#share').click();
-  owner.once('dialog', dialog => dialog.accept());
   await owner.getByText('Remove', { exact: true }).click();
+  await confirm(owner);
   await expect(owner.locator('#share-status')).toHaveText('Member removed.');
   await owner.locator('#close-share').click();
   await expect(owner.getByText('Draft', { exact: true })).toBeVisible();
@@ -125,12 +126,10 @@ test('card comments survive a move, preserve drafts and support author deletion'
   await editor.goto(path);
   await editor.getByText('Report', { exact: true }).click();
   await editor.locator('#description').fill('Unpublished draft');
-  await editor.locator('#open-comments').click();
   const text = 'Ready for review\n<b>Check figures</b>';
   await editor.getByLabel('Add a comment').fill(text);
   await editor.locator('#post-comment').click();
   await expect(editor.locator('#thread p')).toHaveText(text);
-  await editor.locator('#close-comments').click();
   await expect(editor.locator('#description')).toHaveValue('Unpublished draft');
   await editor.locator('#cancel').click();
   await owner.goto(path);
@@ -138,15 +137,13 @@ test('card comments survive a move, preserve drafts and support author deletion'
   await expect(owner.locator('article').last().getByText('Report')).toBeVisible();
   await owner.reload();
   await owner.getByText('Report').click();
-  await owner.locator('#open-comments').click();
   await expect(owner.locator('#thread strong')).toHaveText('author@example.org');
   await expect(owner.locator('#thread p')).toHaveText(text);
   await expect(owner.locator('#thread button')).toHaveCount(0);
   await editor.reload();
   await editor.getByText('Report').click();
-  await editor.locator('#open-comments').click();
-  editor.once('dialog', dialog => dialog.accept());
-  await editor.getByText('Delete comment').click();
+  await editor.locator('#thread').getByText('Delete comment').click();
+  await confirm(editor);
   await expect(editor.locator('#comment-status')).toHaveText('No comments yet.');
   await owner.close();
   await editor.close();

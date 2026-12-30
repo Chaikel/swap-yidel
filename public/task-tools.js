@@ -131,11 +131,20 @@ const taskTools = (() => {
     badge.title = returnText(repeat.next_date);
     return badge;
   }
-  const archiveButton = document.createElement('button');
-  archiveButton.type = 'button'; archiveButton.id = 'archive-card'; archiveButton.textContent = 'Archive card'; archiveButton.hidden = true;
-  const duplicateButton = document.createElement('button');
-  duplicateButton.type = 'button'; duplicateButton.id = 'duplicate-card'; duplicateButton.textContent = 'Duplicate card'; duplicateButton.hidden = true;
-  find('#open-comments').before(archiveButton,duplicateButton);
+  // Leaving the card window drops edits that were not saved, so ask before that.
+  const leaveCard = async () => !hasUnsavedWork() ||
+    ask('Discard your changes?', 'This card has edits or a comment you have not saved.', 'Discard changes');
+  const cardMenu = createMenu('Card options', [
+    { text: 'Duplicate card', run: () => fromWindow(duplicate) },
+    { text: 'Archive card', run: () => fromWindow(archive) },
+    { text: 'Delete card', danger: true, run: () => {
+      const [card, listId] = [target, cardList];
+      dialog.close();
+      edit('Delete', card, listId);
+    } },
+  ]);
+  cardMenu.hidden = true;
+  find('.dialog-head').append(cardMenu);
   const duplicateBoard = document.createElement('button');
   duplicateBoard.type = 'button'; duplicateBoard.id = 'duplicate-board'; duplicateBoard.textContent = 'Duplicate board'; duplicateBoard.hidden = true;
   find('#rename-board').after(duplicateBoard);
@@ -183,12 +192,12 @@ const taskTools = (() => {
     if (options.some(([value]) => String(value) === prev)) control.value = prev;
   }
   function updateOptions(cards, roster) {
-    const people = new Map();
-    if (roster) for (const member of roster.values()) people.set(String(member.id),member.email);
-    else for (const card of cards) for (const person of card.assignees || []) people.set(String(person.id),person.email);
+    const names = new Map();
+    if (roster) for (const member of roster.values()) names.set(String(member.id),people.name(member));
+    else for (const card of cards) for (const person of card.assignees || []) names.set(String(person.id),person.name);
     const labels = new Map();
     for (const card of cards) for (const label of card.labels || []) labels.set(label.name.toLowerCase(),label.name);
-    setOptions(find('#task-assignee'),[...people].sort((a,b)=>a[1].localeCompare(b[1])), 'Anyone');
+    setOptions(find('#task-assignee'),[...names].sort((a,b)=>a[1].localeCompare(b[1])), 'Anyone');
     setOptions(find('#task-label'),[...labels].sort((a,b)=>a[1].localeCompare(b[1])),'Any label');
     syncFilterControls();
   }
@@ -225,22 +234,41 @@ const taskTools = (() => {
     priority.value = item?.priority || 'none'; priority.disabled = readOnly;
     repeatField.hidden = !listId || deleting;
     if (listId && !deleting) showRepeat(item?.repeat, listId);
-    archiveButton.hidden = duplicateButton.hidden = !mode;
+    cardMenu.hidden = !mode;
   }
-  const savedPath = () => 'boards/' + selected + '/lists/' + cardList + '/cards/' + target.id;
-  async function cardAction(suffix, method, body, prompt) {
-    if (!confirm(prompt)) return;
-    archiveButton.disabled = duplicateButton.disabled = true;
-    try { await api(savedPath() + suffix,method,body); dialog.close(); await load(); }
+  const cardPath = card => 'boards/' + selected + '/lists/' + card.list_id + '/cards/' + card.id;
+  async function fromWindow(action) {
+    const card = target;
+    if (!await leaveCard() || target !== card) return;
+    const button = cardMenu.querySelector('.menu-button');
+    button.disabled = true;
+    try { await action(card, () => dialog.close()); }
     catch (error) { find('[role=alert]').textContent = error.message; }
-    finally { archiveButton.disabled = duplicateButton.disabled = false; }
+    finally { button.disabled = false; }
   }
-  archiveButton.onclick = () => cardAction('/archive','PATCH',{ archived:true },'Archive this saved card? ' +
-    (target.repeat ? returnText(target.repeat.next_date) + ' because it repeats. To stop that, cancel, set Repeat to Never and save.' : 'You can restore it later.') +
-    ' Unsaved edits will be discarded.');
-  duplicateButton.onclick = () => cardAction('/duplicate','POST',{},'Duplicate this saved card? The copy includes details, labels and checklist, but not comments, assignments, attachments or the repeat. Unsaved edits will be discarded.');
+  async function archive(card, done) {
+    const next = nextCard(card.id);
+    await api(cardPath(card) + '/archive','PATCH',{ archived:true });
+    done?.();
+    await load();
+    // Keep the keyboard near the card that went away.
+    if (document.activeElement === document.body) {
+      const near = grid.querySelector('[data-card="' + next + '"] button') || grid.querySelector('.stack[data-list="' + card.list_id + '"] + .add-card');
+      near?.focus({ preventScroll:true });
+    }
+    toast.show('Archived “' + card.title + '”.' + (card.repeat ? ' ' + returnText(card.repeat.next_date) + ' because it repeats.' : ''), async () => {
+      await api(cardPath(card) + '/archive','PATCH',{ archived:false });
+      await returnCard(card.id, card.list_id, card.list_id, next);
+    });
+  }
+  async function duplicate(card, done) {
+    await api(cardPath(card) + '/duplicate','POST',{});
+    done?.();
+    await load();
+    toast.show('Duplicated “' + card.title + '”. Comments, people, files and repeats are not copied.');
+  }
   duplicateBoard.onclick = async () => {
-    if (!confirm('Make a private copy of this board and its active lists and cards? Members, comments, assignments and attachments are not copied.')) return;
+    if (!await ask('Duplicate board?', 'You get a private copy of this board with its active lists and cards. Members, comments, assignments and attachments are not copied.', 'Duplicate board', false)) return;
     duplicateBoard.disabled = true;
     try { const board=await api('boards/'+selected+'/duplicate','POST',{}); location.assign('/dashboard?board='+board.id); }
     catch(error) { notice.textContent=error.message; duplicateBoard.disabled=false; }
@@ -269,7 +297,7 @@ const taskTools = (() => {
       const repeat=repeatBadge(card.repeat,view==='archive'); if(repeat) tags.append(repeat);
       if(card.due_date) { const date=document.createElement('time'); date.dateTime=card.due_date; updateBadge(date); tags.append(date); }
       for(const label of card.labels) { const tag=document.createElement('span'); tag.className='task-label-pill'; tag.dataset.color=label.color; tag.textContent=label.name; tags.append(tag); }
-      if(card.assignees.length) { const people=document.createElement('small'); people.textContent=card.assignees.map(p=>p.email).join(', '); main.append(people); }
+      if(card.assignees.length) { const names=document.createElement('small'); names.textContent=card.assignees.map(p=>p.name).join(', '); main.append(names); }
       row.append(main,tags);
       if(view==='archive'&&card.role!=='viewer') {
         const restore=document.createElement('button'); restore.type='button'; restore.textContent='Restore'; restore.setAttribute('aria-label','Restore '+card.title);
@@ -454,7 +482,7 @@ const taskTools = (() => {
   }
   showView(false);
   return {
-    clearBoard:clearBoardTasks,filterBoard,isFiltered:()=>view==='boards'&&insideBoard&&isFiltered(),editCard,priorityBadge,repeatBadge,repeat:repeatValue,
+    clearBoard:clearBoardTasks,filterBoard,isFiltered:()=>view==='boards'&&insideBoard&&isFiltered(),editCard,priorityBadge,repeatBadge,repeat:repeatValue,archive,
     priority:()=>find('#card-priority').value,
     afterRender:()=>{ section.hidden=false;duplicateBoard.hidden=!insideBoard||find('#role').textContent!=='owner'||view!=='boards';showView(); if(linkedRequested) archivedLink(); },
   };

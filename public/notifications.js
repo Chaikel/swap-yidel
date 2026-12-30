@@ -19,7 +19,7 @@ function openLinkedCard(cards) {
     return;
   }
   edit('Edit', card, card.list_id);
-  if (url.hash === '#comments') find('#open-comments').click();
+  if (url.hash === '#comments') discussion.scrollIntoView();
 }
 
 function alertText(item) {

@@ -26,15 +26,12 @@ test('live invitations, board changes, comments, reconnect and revocation', asyn
   await owner.locator('#save').click();
   await editor.getByText('Live card').click();
   await editor.locator('#description').fill('draft');
-  await editor.locator('#open-comments').click();
   await editor.locator('#message').fill('Unsent reply');
   await owner.getByText('Live card').click();
-  await owner.locator('#open-comments').click();
   await owner.locator('#message').fill('New comment');
   await owner.locator('#post-comment').click();
   await expect(editor.locator('#thread p')).toHaveText('New comment');
   await expect(editor.locator('#message')).toHaveValue('Unsent reply');
-  await editor.locator('#close-comments').click();
   await expect(editor.locator('#description')).toHaveValue('draft');
   await editor.locator('#cancel').click();
   await editor.evaluate(() => liveSocket.close());

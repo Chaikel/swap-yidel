@@ -1,9 +1,11 @@
+const { shownName } = require('./names');
+
 function roster(db, boardId) {
   return db.prepare(`
-    SELECT u.id, u.email, 'owner' AS role
+    SELECT u.id, u.email, ${shownName()} AS name, 'owner' AS role
     FROM boards b JOIN users u ON u.id = b.owner_id WHERE b.id = ?
     UNION ALL
-    SELECT u.id, u.email, m.role
+    SELECT u.id, u.email, ${shownName()} AS name, m.role
     FROM board_members m JOIN users u ON u.id = m.user_id
     WHERE m.board_id = ? AND m.accepted = 1
     ORDER BY email
