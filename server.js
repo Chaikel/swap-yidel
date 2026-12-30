@@ -1,5 +1,6 @@
 const { attachLive, watchChanges, boardAudience } = require('./live');
 const { startRepeats } = require('./repeats');
+const { securityHeaders } = require('./security-headers');
 const { register } = require('./register');
 const openDatabase = require('./database');
 const parsePort = require('./port');
@@ -8,6 +9,8 @@ const express = require('express');
 const path = require('node:path');
 
 const app = express();
+app.disable('x-powered-by');
+app.use(securityHeaders);
 app.use(express.json({ limit: '48kb' }));
 app.post('/api/register', register);
 require('./auth').routes(app);
