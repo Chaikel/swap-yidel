@@ -38,8 +38,13 @@ Git ignores this file and its journals. Keep local data outside public/.
 Tests use memory or temporary files.
 
 Passwords are hashed with bcrypt. Sessions expire after seven days or when you log out.
-This lab runs on localhost. Before a public deployment, configure HTTPS and secure cookies,
-add rate limiting to account endpoints and review duplicate email responses.
+Ten wrong passwords for one account from the same network pause sign-in there for up to 15 minutes.
+A network can also make at most 100 failed sign-ins and 20 sign-ups in 15 minutes.
+Every response carries a content security policy and other protective browser headers.
+
+This lab runs on localhost. Before a public deployment, configure HTTPS, set `NODE_ENV=production`
+for secure cookies, and review duplicate email responses. Behind a proxy, also configure Express's
+`trust proxy` setting, or all visitors will share one sign-in limit.
 
 ## AI assistant
 

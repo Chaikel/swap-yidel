@@ -2,6 +2,7 @@ const { randomBytes, createHash } = require('node:crypto');
 const { parseCookie } = require('cookie');
 const bcrypt = require('bcryptjs');
 const path = require('node:path');
+const { permit, refund, forget } = require('./attempts');
 
 const week = 7 * 24 * 60 * 60 * 1000;
 const options = { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/' };
@@ -21,14 +22,21 @@ async function login(req, res) {
     return res.status(400).json({ error: 'Check your email and password.' });
   }
   const db = req.app.locals.db;
-  const user = db.prepare('SELECT id, password_hash FROM users WHERE email = ?')
-    .get(email.trim().toLowerCase());
+  const address = email.trim().toLowerCase();
+  // Pairing the account with the network stops a stranger from locking someone else out.
+  const accountKey = 'login:' + req.ip + ':' + address;
+  const networkKey = 'login-ip:' + req.ip;
+  if (!permit(req, res, [[accountKey, 10], [networkKey, 100]])) return;
+  const user = db.prepare('SELECT id, password_hash FROM users WHERE email = ?').get(address);
   const matches = await bcrypt.compare(password, user?.password_hash || dummyHash);
   // A password change during the bcrypt check must not recreate a revoked session.
   const current = user && db.prepare('SELECT password_hash FROM users WHERE id = ?').get(user.id);
   if (!user || !matches || current?.password_hash !== user.password_hash) {
     return res.status(401).json({ error: 'Incorrect email or password.' });
   }
+
+  forget(db, accountKey);
+  refund(db, networkKey);
 
   const token = randomBytes(32).toString('hex');
   db.prepare('DELETE FROM sessions WHERE expires_at <= ? OR token_hash = ?')

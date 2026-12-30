@@ -3,10 +3,10 @@ const bcrypt = require('bcryptjs');
 const path = require('node:path');
 const { validate } = require('./register');
 const { contactDetails, readContact, saveContact } = require('./contact-details');
+const { permit } = require('./attempts');
 const { requireUser, sessionKey, clearSessionCookie } = require('./auth');
 
 const colors = new Set(['blue', 'violet', 'teal', 'rose', 'amber', 'slate']);
-const period = 15 * 60 * 1000;
 const digest = value => createHash('sha256').update(value).digest('hex');
 const profile = (db, user) => ({
   email: user.email,
@@ -17,28 +17,6 @@ const profile = (db, user) => ({
 const verified = (db, req) => db.prepare('SELECT id, email, password_hash FROM users WHERE id = ?').get(req.user.id);
 const stillSignedIn = (db, req) => db.prepare('SELECT 1 FROM sessions WHERE token_hash = ? AND user_id = ? AND expires_at > ?')
   .get(sessionKey(req), req.user.id, Date.now());
-
-// Fixed-window attempt limits persist across server restarts; never store raw addresses.
-function permit(req, res, keys) {
-  const db = req.app.locals.db;
-  const now = Date.now();
-  db.prepare('DELETE FROM account_attempts WHERE expires_at <= ?').run(now);
-  const rows = keys.map(([key, limit]) => ({ key: digest(key), limit }));
-  for (const { key, limit } of rows) {
-    const row = db.prepare('SELECT attempts, expires_at FROM account_attempts WHERE attempt_key = ?').get(key);
-    if (row?.attempts >= limit) {
-      res.set('Retry-After', String(Math.max(1, Math.ceil((row.expires_at - now) / 1000))));
-      res.status(429).json({ error: 'Too many attempts. Please try again in 15 minutes.' });
-      return false;
-    }
-  }
-  const record = db.prepare(`
-    INSERT INTO account_attempts (attempt_key, attempts, expires_at) VALUES (?, 1, ?)
-    ON CONFLICT(attempt_key) DO UPDATE SET attempts = attempts + 1
-  `);
-  for (const { key } of rows) record.run(key, now + period);
-  return true;
-}
 
 function passwordInput(password) {
   return typeof password === 'string' && password.length > 0 && !bcrypt.truncates(password);

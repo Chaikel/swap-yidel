@@ -1,4 +1,5 @@
 const bcrypt = require('bcryptjs');
+const { permit } = require('./attempts');
 const { contactDetails, saveContact } = require('./contact-details');
 
 function validate(email, password) {
@@ -30,6 +31,7 @@ async function register(req, res) {
     if (body.confirm_password !== password) return res.status(400).json({ error: 'The passwords do not match.' });
     details = result.details;
   }
+  if (!permit(req, res, [['sign-up-ip:' + req.ip, req.app.locals.signUpLimit ?? 20]])) return;
   const hash = await bcrypt.hash(password, 12);
   const db = req.app.locals.db;
   db.exec('BEGIN IMMEDIATE');
