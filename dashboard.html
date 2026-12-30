@@ -16,7 +16,10 @@
   <script defer src="/account-header.js"></script>
 
   <link rel="stylesheet" href="/tasks.css">
+  <link rel="stylesheet" href="/layout.css">
+  <script defer src="/menu.js"></script>
   <script defer src="/dashboard.js"></script>
+  <script defer src="/panel.js"></script>
   <script defer src="/task-tools.js"></script>
   <script defer src="/comments.js"></script>
   <script defer src="/collaboration.js"></script>
@@ -34,25 +37,30 @@
       <strong>Tack</strong>
     </a>
     <span id="live-state" aria-live="polite">Connecting</span>
-    <a id="profile-link" href="/account" aria-label="Account settings">
-      <span id="profile-avatar" class="profile-avatar" data-avatar-color="blue" aria-hidden="true"></span>
-      <span id="identity"></span>
-    </a>
-    <label class="theme-switch" title="Toggle dark theme">
-      <input type="checkbox" id="theme-toggle" role="switch" aria-label="Dark theme">
-      <span class="theme-track" aria-hidden="true">
-        <svg class="theme-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M19.07 4.93l-1.42 1.42M6.35 17.65l-1.42 1.42"/></svg>
-        <svg class="theme-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20 15A8 8 0 0 1 9 4a8.5 8.5 0 1 0 11 11Z"/></svg>
-      </span>
-    </label>
     <button id="bell" popovertarget="alerts" aria-label="Notifications">
       <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7ZM10 20q2 3 4 0M12 2v1"/>
       </svg>
       <span id="unread" hidden></span>
     </button>
-    <form method="post" action="/logout"><button>Log out</button></form>
+    <button id="account-button" type="button" popovertarget="account-menu" aria-label="Your account">
+      <span id="profile-avatar" class="profile-avatar" data-avatar-color="blue" aria-hidden="true"></span>
+      <span id="identity"></span>
+    </button>
+    <div id="account-menu" popover>
+      <a id="profile-link" href="/account">Account settings</a>
+      <div class="theme-row"><span aria-hidden="true">Dark theme</span>
+    <label class="theme-switch" title="Toggle dark theme">
+      <input type="checkbox" id="theme-toggle" role="switch" aria-label="Dark theme">
+      <span class="theme-track" aria-hidden="true">
+        <svg class="theme-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M19.07 4.93l-1.42 1.42M6.35 17.65l-1.42 1.42"/></svg>
+        <svg class="theme-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20 15A8 8 0 0 1 9 4a8.5 8.5 0 1 0 11 11Z"/></svg>
+      </span>
+    </label></div>
+      <form method="post" action="/logout"><button>Log out</button></form>
+    </div>
   </header>
+  <nav id="sidebar" aria-label="Main"></nav>
   <aside id="alerts" popover aria-labelledby="alerts-heading">
     <div class="alerts-top">
       <h2 id="alerts-heading">Notifications</h2>
@@ -63,26 +71,26 @@
     <ol id="alert-list"></ol>
   </aside>
   <main class="boards">
-    <a id="back" href="/dashboard" hidden>← My boards</a>
     <div class="toolbar">
       <div class="page-heading">
         <p class="page-kicker" id="workspace-greeting">WORKSPACE</p>
         <h1>My boards</h1>
+        <span id="role"></span>
+        <span id="team" role="img" hidden></span>
       </div>
       <div class="board-actions">
-        <span id="role"></span>
-        <button id="voice" type="button" hidden>Voice</button>
-        <button id="share" hidden>Share</button>
-        <button id="open-activity" type="button" hidden>Activity</button>
-        <button id="open-chat" type="button" aria-controls="chat" aria-expanded="false" hidden>Chat <span id="chat-badge" class="chat-count" hidden></span></button>
-        <button id="open-ai" type="button" aria-controls="ai" aria-expanded="false">Ask AI</button>
-        <button id="create" disabled>+ New board</button>
+        <button id="share" type="button" hidden>Share</button>
+        <button id="assistant" type="button" aria-controls="panel" aria-expanded="false">Assistant <span id="chat-badge" class="chat-count" hidden></span></button>
+        <span id="board-menu" hidden>
+          <button type="button" class="menu-button" popovertarget="board-options" aria-label="Board options">⋯</button>
+          <span id="board-options" class="menu" popover>
+            <button type="button" id="show-activity">Activity</button>
+            <button type="button" id="rename-board" hidden>Rename board</button>
+            <button type="button" id="delete-board" class="danger" hidden>Delete board</button>
+          </span>
+        </span>
+        <button id="create" type="button" disabled>+ New board</button>
       </div>
-    </div>
-    <div id="voice-panel" hidden>
-      <p id="voice-status" role="status"></p>
-      <button id="voice-undo" type="button" hidden>Undo</button>
-      <small>Say “add milk to To Do”. Audio may go to Google.</small>
     </div>
     <div id="finder" hidden>
       <span id="board-count"></span>
@@ -98,8 +106,6 @@
       <article>
         <small>Private</small>
         <h2><a></a></h2>
-        <button class="rename">Rename</button>
-        <button class="delete">Delete</button>
       </article>
     </template>
     <dialog aria-labelledby="action">
@@ -107,6 +113,10 @@
         <h2 id="action"></h2>
         <div class="editor-body">
           <label><span id="field-name">Board name</span><input required maxlength="80" autocomplete="off"></label>
+          <div id="dictate-row" hidden>
+            <button type="button" id="dictate"><span>Say the title</span></button>
+            <small id="dictate-status" role="status"></small>
+          </div>
           <fieldset id="assignments" hidden>
             <legend>Assigned to</legend>
             <div id="people"></div>
@@ -191,40 +201,36 @@
         </footer>
       </form>
     </dialog>
-    <dialog id="activity-history" aria-labelledby="activity-title">
-      <form>
-        <h2 id="activity-title">Board activity</h2>
-        <div class="editor-body">
-          <p class="activity-intro">Changes by you and your teammates, newest first.</p>
-          <p id="activity-status" role="status"></p>
-          <ol id="activity-list"></ol>
-        </div>
-        <footer><button type="button" id="refresh-activity">Refresh</button><button type="button" id="close-activity">Done</button></footer>
-      </form>
-    </dialog>
   </main>
-  <aside id="ai" aria-labelledby="ai-title" hidden>
-    <div class="ai-top">
-      <h2 id="ai-title">Ask AI</h2>
-      <button type="button" id="ai-new" hidden>New chat</button>
-      <button type="button" id="close-ai" aria-label="Close AI assistant">×</button>
+  <aside id="panel" aria-label="Assistant" hidden>
+    <div class="panel-top">
+      <div role="tablist" aria-label="Assistant sections">
+        <button type="button" role="tab" id="open-ai" aria-controls="ai">Ask AI</button>
+        <button type="button" role="tab" id="open-chat" aria-controls="chat" hidden>Chat</button>
+        <button type="button" role="tab" id="open-activity" aria-controls="activity" hidden>Activity</button>
+      </div>
+      <button type="button" id="close-panel" aria-label="Close assistant">×</button>
     </div>
+  <section id="ai" role="tabpanel" aria-labelledby="open-ai" hidden>
+    <button type="button" id="ai-new" hidden>New chat</button>
     <div id="ai-scroll" tabindex="0" role="log" aria-label="Conversation with the assistant">
       <p id="ai-intro">Describe what you want to plan. I will create the board, lists and cards. Your messages and the boards I read are sent to Anthropic.</p>
       <ol id="ai-list"></ol>
     </div>
     <p id="ai-status" role="status"></p>
+    <div id="voice-panel" hidden>
+      <p id="voice-status" role="status"></p>
+      <button id="voice-undo" type="button" hidden>Undo</button>
+      <small id="voice-note" hidden>Try “add milk to To Do”. Chrome may send the audio to Google.</small>
+    </div>
     <form id="ai-form">
       <label for="ai-message">Message</label>
       <textarea id="ai-message" rows="2" maxlength="2000" placeholder="Plan a birthday party"></textarea>
+      <button id="voice" type="button" title="Speak" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg><span class="sr-only">Voice</span></button>
       <button id="ai-send" disabled>Send</button>
     </form>
-  </aside>
-  <aside id="chat" aria-labelledby="chat-title" hidden>
-    <div class="chat-top">
-      <h2 id="chat-title">Board chat</h2>
-      <button type="button" id="close-chat" aria-label="Close chat">×</button>
-    </div>
+  </section>
+  <section id="chat" role="tabpanel" aria-labelledby="open-chat" hidden>
     <div id="chat-scroll" tabindex="0" role="log" aria-label="Messages">
       <button type="button" id="chat-older" hidden>Show older messages</button>
       <p id="chat-empty" hidden>No messages yet.</p>
@@ -240,6 +246,12 @@
       <textarea id="chat-message" rows="2" maxlength="2000" placeholder="Write a message. Use @ to mention someone." aria-autocomplete="list" aria-controls="chat-picker"></textarea>
       <button id="chat-send" disabled>Send</button>
     </form>
+  </section>
+  <section id="activity" role="tabpanel" aria-labelledby="open-activity" hidden>
+    <p class="activity-intro">Changes by you and your teammates, newest first.</p>
+    <p id="activity-status" role="status"></p>
+    <ol id="activity-list"></ol>
+  </section>
   </aside>
 </body>
 </html>

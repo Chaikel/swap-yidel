@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { chooseOption, openAccountMenu } = require('./helpers');
 
 test('a visitor can open and refresh the Tack homepage', async ({ page }) => {
   await page.goto('/');
@@ -54,6 +55,7 @@ test('sign in, revisit the dashboard and log out', async ({ page }) => {
   await page.reload();
   await expect(page.locator('#identity')).toHaveText('Test Member');
   await expect(page.locator('#workspace-greeting')).toHaveText('Hello, Test!');
+  await openAccountMenu(page);
   await page.getByText('Log out').click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto('/dashboard');
@@ -75,15 +77,15 @@ test('create, revisit, rename and delete private boards', async ({ page }) => {
   await page.reload();
   await page.getByText('Lab', { exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Lab' })).toBeVisible();
-  await page.getByText('← My boards').click();
+  await page.getByRole('link', { name: 'Boards', exact: true }).click();
   const lab = page.locator('article').filter({ hasText: 'Lab' });
-  await lab.getByText('Rename').click();
+  await chooseOption(page, 'Options for Lab', 'Rename');
   await page.getByLabel('Board name').fill('Lab 2');
   await page.locator('#save').click();
   await expect(page.getByText('Lab 2')).toBeVisible();
-  await lab.getByText('Delete').click();
+  await chooseOption(page, 'Options for Lab 2', 'Delete');
   await click('Cancel');
-  await lab.getByText('Delete').click();
+  await chooseOption(page, 'Options for Lab 2', 'Delete');
   await page.locator('#save').click();
   await expect(lab).toHaveCount(0);
   await expect(page.getByText('Home', { exact: true })).toBeVisible();
@@ -103,17 +105,16 @@ test('manage ordered lists and confirm deletion', async ({ page }) => {
     await page.locator('#save').click();
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
   }
-  await page.locator('article').nth(1).getByText('Rename').click();
+  await chooseOption(page, 'Options for Doing', 'Rename');
   await page.getByLabel('List name').fill('In progress');
   await page.locator('#save').click();
   await expect(titles).toHaveText(['To do', 'In progress', 'Done']);
   await page.reload();
   await expect(titles).toHaveText(['To do', 'In progress', 'Done']);
-  const remove = page.locator('article').first().getByText('Delete');
-  await remove.click();
+  await chooseOption(page, 'Options for To do', 'Delete');
   await page.getByText('Cancel').click();
   await expect(titles).toHaveCount(3);
-  await remove.click();
+  await chooseOption(page, 'Options for To do', 'Delete');
   await page.locator('#save').click();
   await expect(titles).toHaveText(['In progress', 'Done']);
 });

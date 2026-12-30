@@ -8,13 +8,6 @@ const taskTools = (() => {
   section.setAttribute('aria-label','Task navigation and filters');
   section.innerHTML = `
     <div class="task-toolbar">
-    <nav class="task-nav" aria-label="Workspace views">
-      <button type="button" data-task-view="boards">${insideBoard ? 'Board' : 'Boards'}</button>
-      <button type="button" data-task-view="mine">My tasks</button>
-      <button type="button" data-task-view="all">All cards</button>
-      <button type="button" data-task-view="calendar">Calendar</button>
-      <button type="button" data-task-view="archive">Archive</button>
-    </nav>
     <div class="task-filter-bar" hidden>
       <div class="task-search-wrap">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.4 4.4" stroke-linecap="round"/></svg>
@@ -38,6 +31,28 @@ const taskTools = (() => {
     </div>
     <p class="task-filter-note" hidden></p>`;
   find('#finder').after(section);
+  // Search and filters share the page's heading row.
+  const filterBar = section.querySelector('.task-filter-bar');
+  find('.board-actions').prepend(filterBar);
+  section.querySelector('.task-toolbar').remove();
+
+  const icons = {
+    boards: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+    board: '<rect x="4" y="4" width="4.5" height="16" rx="1.5"/><rect x="10" y="4" width="4.5" height="11" rx="1.5"/><rect x="16" y="4" width="4.5" height="7" rx="1.5"/>',
+    mine: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>',
+    all: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+    calendar: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/>',
+    archive: '<rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V9M10 13h4"/>',
+  };
+  const inside = (icon, text) => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+    + icons[icon] + '</svg><span>' + text + '</span>';
+  const viewTab = (name, text, icon = name) => '<button type="button" data-task-view="' + name + '">' + inside(icon, text) + '</button>';
+  const pageLink = (href, text, icon) => '<a href="' + href + '">' + inside(icon, text) + '</a>';
+  // Inside a board, the calendar and archive show that board only.
+  find('#sidebar').innerHTML = insideBoard
+    ? pageLink('/dashboard','Boards','boards') + pageLink('/dashboard?view=mine','My tasks','mine') + pageLink('/dashboard?view=all','All cards','all') +
+      '<p>This board</p>' + viewTab('boards','Board','board') + viewTab('calendar','Calendar') + viewTab('archive','Archive')
+    : viewTab('boards','Boards') + viewTab('mine','My tasks') + viewTab('all','All cards') + viewTab('calendar','Calendar') + viewTab('archive','Archive');
   const pane = document.createElement('section');
   pane.id = 'task-workspace';
   pane.hidden = true;
@@ -123,10 +138,9 @@ const taskTools = (() => {
   find('#open-comments').before(archiveButton,duplicateButton);
   const duplicateBoard = document.createElement('button');
   duplicateBoard.type = 'button'; duplicateBoard.id = 'duplicate-board'; duplicateBoard.textContent = 'Duplicate board'; duplicateBoard.hidden = true;
-  find('#share').before(duplicateBoard);
-  const tabs = Array.from(section.querySelectorAll('[data-task-view]'));
+  find('#rename-board').after(duplicateBoard);
+  const tabs = Array.from(document.querySelectorAll('[data-task-view]'));
   const filters = ['task-search','task-priority','task-assignee','task-label','task-due'].map(id => find('#'+id));
-  const filterBar = section.querySelector('.task-filter-bar');
   const filterNote = section.querySelector('.task-filter-note');
   const filterPanel = find('#task-filter-panel');
   const filterToggle = find('#task-filter-toggle');
@@ -144,13 +158,15 @@ const taskTools = (() => {
     clearButton.hidden = !isFiltered();
   }
   filterToggle.onclick = () => setFilterPanel(filterPanel.hidden);
-  section.addEventListener('keydown', event => {
+  for (const area of [section, filterBar]) area.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !filterPanel.hidden &&
         (filterPanel.contains(event.target) || filterToggle === event.target || filterToggle.contains(event.target))) {
       event.preventDefault(); setFilterPanel(false); filterToggle.focus();
     }
   });
-  let view = 'boards';
+  const titles = { boards:'My boards', mine:'My tasks', all:'All cards', calendar:'Calendar', archive:'Archive' };
+  const requestedView = new URLSearchParams(location.search).get('view');
+  let view = !insideBoard && Object.hasOwn(titles,requestedView) ? requestedView : 'boards';
   let taskData = [];
   let month = new Date(); month = new Date(month.getFullYear(),month.getMonth(),1);
   let loadVersion = 0;
@@ -407,10 +423,14 @@ const taskTools = (() => {
     pane.hidden=boardView;
     create.hidden=!boardView||insideBoard&&readOnly;
     find('#share').hidden=!boardView||!insideBoard||find('#role').textContent!=='owner';
+    if(!insideBoard) {
+      find('h1').textContent=titles[view]; document.title=titles[view]+' · Tack';
+      find('#workspace-greeting').hidden=!boardView;
+    }
     if(!boardView) { find('#finder').hidden=true; notice.textContent=''; if(refresh) refreshExplorer(); }
     else { loadVersion++; taskData=[]; pane.replaceChildren(); }
   }
-  tabs.forEach(tab=>{ tab.onclick=()=>{ if(view===tab.dataset.taskView)return; view=tab.dataset.taskView; clearFilters();setFilterPanel(false);showView(false);load(); }; });
+  tabs.forEach(tab=>{ tab.onclick=()=>{ if(view===tab.dataset.taskView)return; view=tab.dataset.taskView; if(!insideBoard) history.replaceState(null,'',view==='boards'?'/dashboard':'/dashboard?view='+view); clearFilters();setFilterPanel(false);showView(false);load(); }; });
   function filterChanged() {
     syncFilterControls();
     clearTimeout(timer);
@@ -430,7 +450,7 @@ const taskTools = (() => {
     } catch { /* Preserve the normal unavailable message if access changed. */ }
   }
   function clearBoardTasks() {
-    loadVersion++;taskData=[];pane.replaceChildren();pane.hidden=true;section.hidden=true;duplicateBoard.hidden=true;
+    loadVersion++;taskData=[];pane.replaceChildren();pane.hidden=true;section.hidden=filterBar.hidden=true;duplicateBoard.hidden=true;
   }
   showView(false);
   return {

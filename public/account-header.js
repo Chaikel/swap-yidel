@@ -4,7 +4,7 @@
   window.renderAccountIdentity = async email => {
     const identity = document.getElementById('identity');
     const avatar = document.getElementById('profile-avatar');
-    const link = document.getElementById('profile-link');
+    const link = document.getElementById('account-button');
     const greeting = document.getElementById('workspace-greeting');
     const home = greeting && !new URLSearchParams(location.search).has('board');
     if (home && !greeting.classList.contains('personal-greeting')) {
@@ -31,7 +31,7 @@
       identity.textContent = name;
       avatar.textContent = profile.display_name ? safeInitials(name) : safeInitials(email);
       avatar.dataset.avatarColor = profile.avatar_color;
-      link.title = name + ' · Account settings';
+      link.title = name;
     } catch {
       pending = null;
     }

@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { openAccountMenu } = require('./helpers');
 
 test('theme follows system, persists on account and workspace, and syncs across tabs', async ({ page, context }) => {
   await page.emulateMedia({ colorScheme: 'light' });
@@ -15,15 +16,18 @@ test('theme follows system, persists on account and workspace, and syncs across 
   await page.request.post('/api/register', { data });
   await page.request.post('/api/login', { data });
   await page.goto('/dashboard');
+  await openAccountMenu(page);
   await expect(theme).toBeChecked();
   await page.setViewportSize({ width: 360, height: 740 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   const another = await context.newPage();
   await another.goto('/dashboard');
+  await openAccountMenu(another);
   await expect(another.getByRole('switch', { name: 'Dark theme' })).toBeChecked();
   await theme.uncheck();
   await expect(another.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.reload();
+  await openAccountMenu(page);
   await expect(theme).not.toBeChecked();
   await another.close();
 });

@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { openAccountMenu } = require('./helpers');
 
 async function togglePassword(page,id) {
   const input = page.locator('#'+id);
@@ -26,6 +27,7 @@ test('profile, recovery code and password reset work through the actual pages', 
     }
     await route.continue();
   });
+  await openAccountMenu(page);
   await page.getByRole('link', { name: 'Account settings' }).click();
   await page.getByLabel('Display name').fill('Alice Example');
   await page.getByLabel('Avatar color').selectOption('violet');
@@ -43,6 +45,7 @@ test('profile, recovery code and password reset work through the actual pages', 
   await expect(page.locator('#identity')).toHaveText('Alice Example');
   await expect(page.locator('#workspace-greeting')).toHaveText('Hello, Alice!');
   await expect(page.locator('#profile-avatar')).toHaveAttribute('data-avatar-color', 'violet');
+  await openAccountMenu(page);
   await page.getByRole('button', { name: 'Log out' }).click();
   await page.getByRole('link', { name: 'Forgot password?' }).click();
   await page.getByLabel('Email').fill(email);
@@ -59,6 +62,7 @@ test('profile, recovery code and password reset work through the actual pages', 
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.locator('#identity')).toHaveText('Alice Example');
   await expect(page.locator('#workspace-greeting')).toHaveText('Hello, Alice!');
+  await openAccountMenu(page);
   await page.getByRole('link', { name: 'Account settings' }).click();
   await expect(page.locator('#recovery-state')).toHaveText('No recovery code is active.');
   await page.getByLabel('Current password', { exact: true }).fill(newPassword);
@@ -94,6 +98,7 @@ test('enhanced registration validates confirmation, saves contact details and hi
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
   await expect(page).toHaveURL(/dashboard$/);
   await expect(page.locator('#workspace-greeting')).toHaveText('Hello, Taylor!');
+  await openAccountMenu(page);
   await page.getByRole('link',{name:'Account settings'}).click();
   await expect(page.locator('#profile-first-name')).toHaveValue('Taylor');
   await expect(page.locator('#profile-last-name')).toHaveValue('Reed');

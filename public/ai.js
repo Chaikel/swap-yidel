@@ -1,7 +1,5 @@
-// The AI assistant panel. Replies are always inserted as text, never as HTML.
-(() => {
-  const panel = find('#ai');
-  const opener = find('#open-ai');
+// The AI assistant tab. Replies are always inserted as text, never as HTML.
+const assistant = (() => {
   const list = find('#ai-list');
   const scroll = find('#ai-scroll');
   const status = find('#ai-status');
@@ -56,11 +54,7 @@
     return item;
   }
 
-  async function open() {
-    // Board chat uses the same side of the screen, so only one is open at a time.
-    if (!find('#chat').hidden) find('#close-chat').click();
-    panel.hidden = false;
-    opener.setAttribute('aria-expanded', 'true');
+  async function open(focus) {
     if (!ready) {
       try {
         const [{ enabled }, me] = await Promise.all([api('ai'), api('me')]);
@@ -78,13 +72,7 @@
       }
       update();
     }
-    field.focus();
-  }
-
-  function close() {
-    panel.hidden = true;
-    opener.setAttribute('aria-expanded', 'false');
-    opener.focus();
+    if (focus) field.focus();
   }
 
   function localDate() {
@@ -122,12 +110,7 @@
     update();
   }
 
-  opener.onclick = () => panel.hidden ? open() : close();
-  find('#open-chat').addEventListener('click', () => {
-    panel.hidden = true;
-    opener.setAttribute('aria-expanded', 'false');
-  });
-  find('#close-ai').onclick = close;
+  sidePanel.register('ai', { open, close: () => voiceControl.stop() });
   restart.onclick = () => {
     turns = [];
     store();
@@ -146,6 +129,16 @@
     event.preventDefault();
     submit();
   };
-  panel.onkeydown = event => { if (event.key === 'Escape') close(); };
   update();
+
+  // Puts spoken words in the message box. Returns false when AI is off.
+  function suggest(text) {
+    if (!ready || busy) return false;
+    field.value = text.slice(0, 2000);
+    update();
+    field.focus();
+    return true;
+  }
+
+  return { suggest };
 })();

@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { openPanel, openAccountMenu } = require('./helpers');
 
 async function signIn(page, email) {
   const data = { email, password: 'sample test password' };
@@ -10,7 +11,7 @@ test('asking for a birthday party builds the board', async ({ page }) => {
   await signIn(page, 'ai-owner@example.org');
   await page.goto('/dashboard');
   await expect(page.locator('#live-state')).toHaveText('Live');
-  await page.getByRole('button', { name: 'Ask AI' }).click();
+  await openPanel(page, 'ai');
   await expect(page.locator('#ai-send')).toBeDisabled();
   await page.locator('#ai-message').fill('plan a birthday party');
   await page.locator('#ai-message').press('Enter');
@@ -25,16 +26,17 @@ test('asking for a birthday party builds the board', async ({ page }) => {
     await expect(page.getByRole('button', { name: card })).toBeVisible();
   }
   // The conversation follows the tab, and logging out clears it.
-  await page.getByRole('button', { name: 'Ask AI' }).click();
+  await openPanel(page, 'ai');
   await expect(page.locator('.ai-turn')).toHaveCount(2);
-  // Chat and the assistant share one side of the screen.
-  await page.locator('#close-ai').click();
-  await page.locator('#open-chat').click();
+  // Chat and the assistant are tabs of one panel.
+  await openPanel(page, 'chat');
   await expect(page.locator('#chat')).toBeVisible();
-  await page.locator('#open-ai').evaluate(button => button.click());
+  await openPanel(page, 'ai');
   await expect(page.locator('#ai')).toBeVisible();
   await expect(page.locator('#chat')).toBeHidden();
-  await page.locator('#close-ai').click();
+  await page.locator('#close-panel').click();
+  await expect(page.locator('#panel')).toBeHidden();
+  await openAccountMenu(page);
   await page.getByRole('button', { name: 'Log out' }).click();
   await expect(page).toHaveURL(/\/login$/);
   expect(await page.evaluate(() => sessionStorage.getItem('tack.ai'))).toBe(null);
@@ -45,8 +47,8 @@ test('the panel explains when AI is off and fits a phone', async ({ page }) => {
   await signIn(page, 'ai-off@example.org');
   await page.route('**/api/ai', route => route.fulfill({ json: { enabled: false } }));
   await page.goto('/dashboard');
-  await page.getByRole('button', { name: 'Ask AI' }).click();
+  await openPanel(page, 'ai');
   await expect(page.locator('#ai-status')).toContainText('AI is not set up');
   await expect(page.locator('#ai-message')).toBeDisabled();
-  expect((await page.locator('#ai').boundingBox()).width).toBe(390);
+  expect((await page.locator('#panel').boundingBox()).width).toBe(390);
 });

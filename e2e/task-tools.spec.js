@@ -1,4 +1,5 @@
 const {test,expect}=require('@playwright/test');
+const {chooseOption}=require('./helpers');
 async function login(page,email){const data={email,password:'sample test password'};await page.request.post('/api/register',{data});await page.request.post('/api/login',{data});return (await(await page.request.get('/api/me')).json()).id;}
 async function post(page,path,data){const response=await page.request.post(path,{data});expect(response.ok()).toBeTruthy();return response.json();}
 test('task priorities, filters, duplicate, archive and restore work through the dashboard',async({page})=>{
@@ -48,7 +49,7 @@ test('task priorities, filters, duplicate, archive and restore work through the 
  await expect(page.getByText('No archived cards.')).toBeVisible();
  await page.getByRole('button',{name:'Board',exact:true}).click();
  await expect(page.getByRole('button',{name:/^Urgent review High priority/})).toBeVisible();
- page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Duplicate board',exact:true}).click();
+ page.once('dialog',d=>d.accept());await chooseOption(page,'Board options','Duplicate board');
  await expect(page.getByRole('heading',{name:'Features board (copy)'})).toBeVisible();
 });
 test('my tasks, cross-board search, calendar and mobile controls retain navigation',async({page})=>{

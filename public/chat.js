@@ -533,24 +533,20 @@ const boardChat = (() => {
 
   // Opening and closing
 
-  function place() {
-    panel.style.setProperty('--chat-top', find('header').offsetHeight + 'px');
+  let starting;
+  async function start(focus) {
+    status.textContent = 'Loading messages…';
+    identify().catch(() => {});
+    const view = version;
+    await sync(true);
+    if (view !== version) return;
+    draftChanged();
+    if (focus) (canPost ? draft : scroller).focus({ preventScroll: true });
   }
 
   async function open(target) {
-    if (panel.hidden) {
-      place();
-      panel.hidden = false;
-      document.body.classList.add('chat-open');
-      opener.setAttribute('aria-expanded', 'true');
-      status.textContent = 'Loading messages…';
-      identify().catch(() => {});
-      const view = version;
-      await sync(true);
-      if (view !== version) return;
-      draftChanged();
-      (canPost ? draft : scroller).focus({ preventScroll: true });
-    }
+    sidePanel.show('chat');
+    await starting;
     if (target) await showMessage(target);
   }
 
@@ -570,13 +566,8 @@ const boardChat = (() => {
   }
 
   function close() {
-    if (panel.hidden) return;
     signalTyping(false);
-    const focused = panel.contains(document.activeElement);
     version++;
-    panel.hidden = true;
-    document.body.classList.remove('chat-open');
-    opener.setAttribute('aria-expanded', 'false');
     closePicker();
     clearTyping();
     messages = new Map();
@@ -594,12 +585,11 @@ const boardChat = (() => {
     list.replaceChildren();
     jump.hidden = empty.hidden = true;
     status.textContent = '';
-    if (focused) opener.focus();
   }
 
   // Used when access ends or the page is left: nothing private stays behind.
   function reset() {
-    close();
+    if (!panel.hidden) sidePanel.close();
     outbox = [];
     draft.value = '';
     unread = 0;
@@ -621,11 +611,7 @@ const boardChat = (() => {
     else sync();
   }
 
-  opener.onclick = () => panel.hidden ? open() : close();
-  find('#close-chat').onclick = close;
-  panel.addEventListener('keydown', event => {
-    if (event.key === 'Escape') close();
-  });
+  sidePanel.register('chat', { open: focus => { starting = start(focus); }, close });
   older.onclick = loadOlder;
   jump.onclick = () => {
     toBottom();
@@ -639,9 +625,6 @@ const boardChat = (() => {
   };
   document.addEventListener('visibilitychange', () => {
     if (reading()) markRead();
-  });
-  window.addEventListener('resize', () => {
-    if (!panel.hidden) place();
   });
 
   return {

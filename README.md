@@ -23,6 +23,15 @@ Press Ctrl+C in the terminal to stop the server. Set PORT to use a different por
 5. Rename a list or board. Try canceling a deletion first. Confirming deletion also removes its contents.
 6. Log out, create a second account and verify that its dashboard starts empty.
 
+## Finding your way around
+
+- The **sidebar** opens Boards, My tasks, All cards, Calendar and Archive. Inside a
+  board, Calendar and Archive show that board only. On a phone it is a bottom bar.
+- **Assistant** opens a side panel with Ask AI, Chat and Activity.
+- The **…** buttons hold less common actions, such as renaming, duplicating and deleting.
+- Your **avatar** opens account settings, the theme switch and Log out.
+- The connection status appears in the top bar only while Tack is reconnecting.
+
 ## Tests
 
 Run `npm test` for all suites. Google Chrome must be installed and port 4173 free for browser tests. Playwright starts and stops its own server.
@@ -48,7 +57,7 @@ for secure cookies, and review duplicate email responses. Behind a proxy, also c
 
 ## AI assistant
 
-Select **Ask AI** on My boards or inside a board and type something like "plan a
+Select **Assistant**, then **Ask AI**, and type something like "plan a
 birthday party". The assistant creates the board, lists and cards and links to them.
 
 To turn it on, copy `.env.example` to `.env`, add your key from the
@@ -78,7 +87,7 @@ invitations grant no board access.
 - Viewers can read the board and open card details.
 
 For local testing, use separate browser profiles for two accounts on the same
-Tack server. Look for Live in the header. The default
+Tack server. The default
 localhost address only works on the computer running Tack.
 
 ## Assign cards
@@ -102,7 +111,7 @@ Canceling card edits does not undo a posted comment. Open threads show new repli
 
 The browser connects to /live using the existing session. WebSockets signal
 changes and the browser requests updated data through the authenticated API.
-Check the Live indicator in two signed-in windows. Move a card or post a
+Open the same board in two signed-in windows. Move a card or post a
 comment and watch the other window update. If the connection drops, Tack
 reconnects and fetches current data.
 
@@ -124,7 +133,7 @@ from the panel. Removing board access clears that board's notifications.
 
 ## Board activity, attachments and mentions
 
-Open a shared board's **Activity** button for its latest 100 events (up to 200
+Select **Assistant**, then **Activity**, on a shared board for its latest 100 events (up to 200
 summaries retained per board). The feed includes board, list, card, membership,
 comment and file changes from the time this feature is introduced. The board
 owner and current members can view it. It is a collaboration feed, not an
@@ -145,7 +154,7 @@ you**, with its direct link and one unread count rather than duplicate alerts.
 
 ## Board chat
 
-Every board has a chat. Open it with **Chat** in the board toolbar; the board
+Every board has a chat. Select **Assistant**, then **Chat**; the board
 stays usable beside it. Owners and editors can post up to 2,000 characters and
 delete their own messages. Viewers can read. Enter sends and Shift+Enter starts a
 new line. If a message fails to send, Retry never posts it twice.
@@ -155,7 +164,7 @@ new line. If a message fails to send, Retry never posts it twice.
 - **Mentions:** type `@` and choose a member, or type `@email@domain`. Mentioned
   members get a bell alert that links to the message. Other messages do not ring
   the bell.
-- **Unread counts** appear on the Chat button and on each board in My boards.
+- **Unread counts** appear on the Assistant button and on each board in My boards.
   Messages count as read when the chat is open, the tab is visible and you have
   scrolled to the latest message. Your own messages never count, and new members
   start with the existing history marked as read.
@@ -165,7 +174,7 @@ chat, and duplicating a board starts with an empty one.
 
 ## Account settings and recovery
 
-Select the avatar in the dashboard header to change your display name or avatar
+Select your avatar, then **Account settings**, to change your display name or avatar
 color. Your sign-in email remains unchanged. A password change requires the
 current password, signs out all devices and invalidates any previous recovery
 code.
@@ -181,15 +190,17 @@ No recovery emails, external services, or account costs are required.
 
 ## Appearance
 
-Tack follows your device’s light or dark appearance initially. Use the moon/sun switch in the header or on the sign-in page to choose a theme; your preference stays on that browser and synchronizes across tabs.
+Tack follows your device’s light or dark appearance initially. Use the moon/sun switch in the avatar menu or on the sign-in page to choose a theme; your preference stays on that browser and synchronizes across tabs.
 
 ## Voice control
 
-Open a board in Chrome, select **Voice** and say "add milk to To Do". The card is
+Open a board in Chrome, select **Assistant**, then the microphone in **Ask AI**, and say
+"add milk to To Do". The card is
 added to the end of that list straight away; **Undo** permanently deletes it. Each
 click listens for one command in US English, and selecting the button again cancels.
 Say the list's name as it appears on the board. If it isn't recognized, or two lists
-share the name, nothing is added.
+share the name, nothing is added. Anything else you say goes into the message box for the
+assistant to answer, if AI is on. **Say the title** in the Create card window fills in the title.
 
 Chrome asks for microphone access the first time and may send the audio to Google
 to transcribe it. Tack receives only the resulting card. Voice is available to owners
