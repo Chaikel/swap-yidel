@@ -23,6 +23,8 @@
   <script defer src="/people.js"></script>
   <script defer src="/dashboard.js"></script>
   <script defer src="/panel.js"></script>
+  <script defer src="/search.js"></script>
+  <script defer src="/move.js"></script>
   <script defer src="/task-tools.js"></script>
   <script defer src="/comments.js"></script>
   <script defer src="/collaboration.js"></script>
@@ -34,12 +36,17 @@
   <script defer src="/voice.js"></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header>
     <a class="brand" href="/dashboard" aria-label="Tack home">
       <img class="seal" src="/yb.png" alt="Yidel Brown" width="52" height="52">
       <strong>Tack</strong>
     </a>
     <span id="live-state" aria-live="polite">Connecting</span>
+    <button id="open-search" type="button" aria-label="Search everything" aria-keyshortcuts="Control+K" title="Search boards and cards (Ctrl+K)">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.4 4.4"/></svg>
+      <span>Search</span> <kbd aria-hidden="true">Ctrl K</kbd>
+    </button>
     <button id="bell" popovertarget="alerts" aria-label="Notifications">
       <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7ZM10 20q2 3 4 0M12 2v1"/>
@@ -73,7 +80,7 @@
     <p id="alert-message" aria-live="polite"></p>
     <ol id="alert-list"></ol>
   </aside>
-  <main class="boards">
+  <main class="boards" id="main" tabindex="-1">
     <div class="toolbar">
       <div class="page-heading">
         <p class="page-kicker" id="workspace-greeting">WORKSPACE</p>
@@ -105,6 +112,7 @@
     </aside>
     <p id="notice" role="status"></p>
     <div id="grid"></div>
+    <div id="empty"></div>
     <template id="tile">
       <article>
         <small>Private</small>
@@ -121,6 +129,14 @@
             <button type="button" id="dictate"><span>Say the title</span></button>
             <small id="dictate-status" role="status"></small>
           </div>
+          <fieldset id="templates" hidden>
+            <legend>Start with</legend>
+            <label><input type="radio" name="template" value="" checked><span>Blank board<small>Add your own lists</small></span></label>
+            <label><input type="radio" name="template" value="todo"><span>To-do list<small>To do, Doing, Done</small></span></label>
+            <label><input type="radio" name="template" value="project"><span>Project<small>From ideas to review to done</small></span></label>
+            <label><input type="radio" name="template" value="week"><span>Weekly planner<small>A list for each day</small></span></label>
+            <label><input type="radio" name="template" value="event"><span>Event<small>With a few first cards</small></span></label>
+          </fieldset>
           <fieldset id="assignments" hidden>
             <legend>Assigned to</legend>
             <div id="people"></div>
@@ -196,6 +212,22 @@
         </div>
         <footer><button type="button" id="close-share">Done</button></footer>
       </form>
+    </dialog>
+    <dialog id="move-card" aria-labelledby="move-title">
+      <form method="dialog">
+        <h2 id="move-title">Move card</h2>
+        <div class="editor-body">
+          <label>List <select id="move-list"></select></label>
+          <label>Position <select id="move-position"></select></label>
+          <p id="move-status" role="status"></p>
+        </div>
+        <footer><button type="button" id="move-cancel">Cancel</button><button id="move-save">Move</button></footer>
+      </form>
+    </dialog>
+    <dialog id="quick-search" aria-label="Search everything">
+      <input id="quick-input" type="search" role="combobox" aria-expanded="true" aria-controls="quick-results" aria-autocomplete="list" aria-label="Search boards and cards" placeholder="Search boards and cards" autocomplete="off">
+      <ul id="quick-results" role="listbox" aria-label="Results"></ul>
+      <p id="quick-status" role="status"></p>
     </dialog>
     <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
       <form method="dialog">

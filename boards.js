@@ -27,7 +27,7 @@ router.get('/', (req, res) => {
 });
 
 router.post('/', (req, res) => {
-  res.status(201).json(createBoard(req.app.locals.db, req.user.id, req.body?.title));
+  res.status(201).json(createBoard(req.app.locals.db, req.user.id, req.body?.title, req.body?.template));
 });
 
 router.param('id', (req, res, next, id) => {

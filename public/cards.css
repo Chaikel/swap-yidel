@@ -1,4 +1,4 @@
-/* The card window, questions and the Undo message. Colors come from modern.css. */
+/* The card window, questions, search, empty screens and the Undo message. Colors come from modern.css. */
 .dialog-head { display: flex; align-items: center; justify-content: space-between; padding-right: 16px; }
 .boards .dialog-head h2 { min-width: 0; }
 .editor-side[hidden], .menu-wrap[hidden] { display: none; }
@@ -39,3 +39,42 @@
 #toast button:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
 #toast button[hidden] { display: none; }
 @media (max-width: 700px) { #toast { bottom: 82px; width: calc(100vw - 24px); } #toast p { flex: 1; } }
+
+.boards #move-card { width: min(430px, 94%); }
+#move-card select { display: block; width: 100%; margin: 6px 0 16px; padding: 11px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--surface); color: var(--text); font: inherit; }
+#move-status { min-height: 0; color: var(--danger); font-size: 14px; }
+#move-cancel { background: transparent; color: var(--muted); border-color: transparent; }
+
+#templates { margin: 20px 0 0; padding: 0; border: 0; min-width: 0; }
+#templates legend { margin-bottom: 6px; padding: 0; }
+#templates label { display: flex; align-items: center; gap: 11px; margin: 0; padding: 8px 10px; border-radius: 9px; cursor: pointer; }
+#templates label:hover { background: var(--soft); }
+#templates label:has(:checked) { background: var(--accent-wash); }
+#templates input { flex: none; width: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--accent); }
+#templates small { display: block; margin: 0; font-weight: 450; }
+
+.boards .empty-screen { max-width: 460px; margin: 7vh auto 0; text-align: center; }
+.boards .empty-screen h2 { margin: 0 0 8px; font-size: 22px; }
+.empty-screen p { margin: 0 0 18px; color: var(--muted); line-height: 1.55; }
+#grid[hidden] + #empty, #empty:empty { display: none; }
+
+#open-search { display: flex; align-items: center; gap: 9px; width: auto; padding: 8px 10px 8px 12px; background: var(--soft); color: var(--muted); border: 1px solid var(--border); border-radius: 11px; font-size: 14px; font-weight: 550; }
+#open-search:hover { color: var(--text); border-color: var(--border-strong); }
+#open-search kbd { padding: 2px 6px; border: 1px solid var(--border-strong); border-radius: 6px; font: 600 11px/1.4 inherit; font-family: inherit; }
+#quick-search { width: min(600px, 94vw); margin-top: 11vh; overflow: hidden; }
+#quick-search #quick-input { width: 100%; margin: 0; padding: 18px 20px; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; outline: 0; font-size: 17px; }
+#quick-results { max-height: 52vh; margin: 0; padding: 8px; overflow-y: auto; list-style: none; }
+#quick-results:empty { display: none; }
+#quick-results a { display: block; padding: 9px 12px; border-radius: 9px; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+#quick-results strong { display: block; font-size: 15px; font-weight: 620; }
+#quick-results small { margin: 0; color: var(--muted); }
+#quick-results :is([aria-selected=true] a, a:hover) { background: var(--accent-wash); }
+#quick-status { min-height: 0; margin: 0; padding: 10px 20px 14px; color: var(--muted); font-size: 13px; }
+
+.skip-link { position: fixed; z-index: 9; top: 8px; left: 8px; padding: 10px 16px; border-radius: 9px; background: var(--accent); color: var(--accent-text); transform: translateY(-70px); }
+.skip-link:focus { transform: none; }
+#main:focus { outline: 0; }
+@media (max-width: 700px) {
+  #open-search { padding: 9px; }
+  #open-search :is(span, kbd) { display: none; }
+}

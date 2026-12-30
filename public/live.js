@@ -9,6 +9,8 @@ const liveState = find('#live-state');
 
 function clearBoard() {
   find('#confirm').close();
+  moveDialog.close();
+  find('#empty').replaceChildren();
   toast.hide();
   dialog.close();
   sharing.close();
@@ -32,6 +34,7 @@ function refreshBoard() {
   clearTimeout(refreshTimer);
   refreshTimer = setTimeout(async () => {
     if (dragging || grid.inert || grid.querySelector('.menu:popover-open')) return refreshBoard();
+    if (find('#move-card').open) return refreshBoard(); // Keep the choices steady.
     if (dialog.open) {
       pendingRefresh = true;
       try {
