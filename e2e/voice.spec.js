@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { openPanel } = require('./helpers');
 
 // Stands in for Chrome's recognizer, which needs a microphone and Google's servers.
 function fakeRecognition() {
@@ -26,6 +27,8 @@ async function openBoard(page, name) {
     await page.request.post(`/api/boards/${board.id}/lists`, { data: { title } });
   }
   await page.goto('/dashboard?board=' + board.id);
+  await expect(page.locator('#board-menu')).toBeVisible();
+  await openPanel(page, 'ai');
   await expect(page.locator('#voice')).toBeVisible();
   return board;
 }

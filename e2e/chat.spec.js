@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { openPanel } = require('./helpers');
 
 async function team(browser, baseURL, name, { viewport, helper = false } = {}) {
   const pages = {};
@@ -20,7 +21,7 @@ async function team(browser, baseURL, name, { viewport, helper = false } = {}) {
   const open = async page => {
     await page.goto('/dashboard?board=' + board.id);
     await expect(page.locator('#live-state')).toHaveText('Live');
-    await expect(page.locator('#open-chat')).toBeVisible();
+    await expect(page.locator('#board-menu')).toBeVisible();
   };
   let sent = 0;
   const say = (page, body) => page.request.post('/api/chat/' + board.id + '/messages', { data: { body, client_id: 'e2e-client-' + ++sent } });
@@ -33,10 +34,10 @@ test('live messages, typing, mentions and unread counts work across accounts', a
   for (const page of [owner, editor]) await open(page);
   await viewer.goto('/dashboard');
   await expect(viewer.locator('#live-state')).toHaveText('Live');
-  await owner.locator('#open-chat').click();
+  await openPanel(owner, 'chat');
   await expect(owner.locator('#chat-empty')).toBeVisible();
   await expect(owner.locator('#chat-message')).toBeFocused();
-  await editor.locator('#open-chat').click();
+  await openPanel(editor, 'chat');
   await expect(editor.locator('#chat-message')).toBeFocused();
 
   await owner.keyboard.type('Hello');
@@ -54,7 +55,7 @@ test('live messages, typing, mentions and unread counts work across accounts', a
   // A closed drawer counts unread messages; mentions also ring the bell.
   await editor.keyboard.press('Escape');
   await expect(editor.locator('#chat')).toBeHidden();
-  await expect(editor.locator('#open-chat')).toBeFocused();
+  await expect(editor.locator('#assistant')).toBeFocused();
   await owner.keyboard.type('Please look @edi');
   await expect(owner.locator('#chat-picker li')).toHaveText(['chat-editor@example.org']);
   await owner.keyboard.press('Enter');
@@ -74,7 +75,7 @@ test('live messages, typing, mentions and unread counts work across accounts', a
   // Viewers read but do not write, and reading clears their count.
   await open(viewer);
   await expect(viewer.locator('#chat-badge')).toHaveText('2');
-  await viewer.locator('#open-chat').click();
+  await openPanel(viewer, 'chat');
   await expect(viewer.locator('.chat-divider')).toHaveText('New messages');
   await expect(viewer.locator('#chat-viewer')).toBeVisible();
   await expect(viewer.locator('#chat-form')).toBeHidden();
@@ -94,7 +95,7 @@ test('history, reconnects, failed sends and lost access are handled', async ({ b
     for (let i = 1; i <= count; i++) expect((await say(page, 'Older ' + i)).status()).toBe(201);
   }
   await open(owner);
-  await owner.locator('#open-chat').click();
+  await openPanel(owner, 'chat');
   await expect(owner.locator('.chat-message')).toHaveCount(50);
   await expect(owner.locator('#chat-older')).toBeVisible();
   await owner.locator('#chat-scroll').evaluate(node => { node.scrollTop = 0; });
@@ -136,7 +137,7 @@ test('history, reconnects, failed sends and lost access are handled', async ({ b
   await expect(owner.locator('.chat-message p').last()).toHaveText('Sent while offline');
 
   await open(viewer);
-  await viewer.locator('#open-chat').click();
+  await openPanel(viewer, 'chat');
   await expect(viewer.locator('.chat-message').first()).toBeVisible();
   const members = await (await owner.request.get('/api/boards/' + board.id + '/members')).json();
   await owner.request.delete('/api/boards/' + board.id + '/members/' + members.find(member => member.role === 'viewer').id);
@@ -152,14 +153,14 @@ test('chat fills a phone screen without overflowing', async ({ browser, baseURL 
   const { owner, open, say, close } = await team(browser, baseURL, 'phone', { viewport });
   await say(owner, 'https://example.org/' + 'long'.repeat(60));
   await open(owner);
-  await owner.locator('#open-chat').click();
+  await openPanel(owner, 'chat');
   await expect(owner.locator('.chat-message')).toBeVisible();
-  const box = await owner.locator('#chat').boundingBox();
+  const box = await owner.locator('#panel').boundingBox();
   expect(box).toEqual({ x: 0, y: 0, ...viewport });
   expect(await owner.locator('#chat-scroll').evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
   expect(await owner.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await expect(owner.locator('#chat-send')).toBeInViewport();
-  await owner.locator('#close-chat').click();
+  await owner.locator('#close-panel').click();
   await expect(owner.locator('#chat')).toBeHidden();
   await close();
 });

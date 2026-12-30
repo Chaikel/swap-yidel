@@ -34,6 +34,7 @@ function showPeople(ids) {
   if (!people.children.length) people.textContent = 'Unassigned';
 }
 let operation;
+let editingBoard = false;
 let target;
 let cardList;
 
@@ -54,15 +55,17 @@ async function api(path, method = 'GET', title) {
   return data;
 }
 
-function edit(action, item, listId) {
+// Inside a board, wholeBoard edits the board itself instead of one of its lists.
+function edit(action, item, listId, wholeBoard = !insideBoard) {
   cardList = listId;
-  const type = listId ? 'card' : kind;
+  editingBoard = wholeBoard;
+  const type = listId ? 'card' : wholeBoard ? 'board' : 'list';
   operation = action;
   target = item;
   find('#open-comments').hidden = !listId || action !== 'Edit';
   const deleting = action === 'Delete';
   find('#action').textContent = action + ' ' + type;
-  find('#field-name').textContent = listId ? 'Card title' : insideBoard ? 'List name' : 'Board name';
+  find('#field-name').textContent = listId ? 'Card title' : wholeBoard ? 'Board name' : 'List name';
   input.value = item?.title || '';
   find('#assignments').hidden = !listId || deleting;
   if (listId && !deleting) showPeople(item?.assignees || []);
@@ -81,7 +84,7 @@ function edit(action, item, listId) {
   description.value = item?.description || '';
   input.disabled = deleting;
   input.parentElement.hidden = deleting;
-  const contents = listId ? '' : insideBoard ? ' and all its cards' : ' and all its lists and cards';
+  const contents = listId ? '' : wholeBoard ? ' and all its lists and cards' : ' and all its cards';
   find('#warning').textContent = deleting
     ? 'Permanently delete “' + item.title + '”' + contents + '?' : '';
   find('[role=alert]').textContent = '';
@@ -96,19 +99,25 @@ function edit(action, item, listId) {
     save.hidden = true;
   }
   dialog.showModal();
+  voiceControl.showDictation(!!listId && action === 'Create');
   showAttachmentSection(listId && action === 'Edit' ? item : null);
   find('.editor-body').scrollTop = 0;
   if (!deleting && !readOnly) input.select();
 }
 
+create.hidden = insideBoard;
 create.onclick = () => edit('Create');
+bindMenu(find('#board-menu button'), find('#board-options'));
+find('#show-activity').onclick = () => sidePanel.show('activity');
+find('#rename-board').onclick = () => edit('Rename', { id: selected, title: find('h1').textContent }, null, true);
+find('#delete-board').onclick = () => edit('Delete', { id: selected, title: find('h1').textContent }, null, true);
 find('#cancel').onclick = () => dialog.close();
 dialog.oncancel = event => { if (save.disabled) event.preventDefault(); };
 find('dialog form').onsubmit = async event => {
   event.preventDefault();
   save.disabled = find('#cancel').disabled = true;
   try {
-    const path = cardList ? collection + '/' + cardList + '/cards' : collection;
+    const path = cardList ? collection + '/' + cardList + '/cards' : editingBoard ? 'boards' : collection;
     const fields = { title: input.value };
     if (cardList) {
       fields.assignees = [...find('#people').querySelectorAll(':checked')].map(box => Number(box.value));
@@ -128,6 +137,7 @@ find('dialog form').onsubmit = async event => {
     if (operation === 'Create') await api(path, 'POST', fields);
     if (operation === 'Rename' || operation === 'Edit') await api(path + '/' + target.id, 'PATCH', fields);
     if (operation === 'Delete') await api(path + '/' + target.id, 'DELETE');
+    if (operation === 'Delete' && editingBoard && insideBoard) return location.assign('/dashboard');
     dialog.close();
     await load();
   } catch (error) {
@@ -235,7 +245,12 @@ function tile(item, cards) {
     count.textContent = cards.length;
     count.title = cards.length === 1 ? '1 card' : cards.length + ' cards';
     link.replaceWith(item.title);
-    showCards(card.querySelector("article"), item.id, cards);
+    const column = card.querySelector('article');
+    const head = document.createElement('div');
+    head.className = 'list-head';
+    head.append(column.querySelector('h2'), count);
+    column.prepend(head);
+    showCards(column, item.id, cards);
   } else {
     card.querySelector('small').textContent = item.role === 'owner' ? 'Owner' : item.role;
     const tile = card.querySelector('article');
@@ -253,13 +268,27 @@ function tile(item, cards) {
     link.href = '/dashboard?board=' + item.id;
     link.textContent = item.title;
   }
-  card.querySelector('.rename').onclick = () => edit('Rename', item);
-  card.querySelector('.delete').onclick = () => edit('Delete', item);
-  if (readOnly || (!insideBoard && item.role !== 'owner')) {
-    card.querySelector('.rename').remove();
-    card.querySelector('.delete').remove();
+  if (insideBoard ? !readOnly : item.role === 'owner') {
+    card.querySelector(insideBoard ? '.list-head' : 'article').append(createMenu('Options for ' + item.title, [
+      { text: 'Rename', run: () => edit('Rename', item) },
+      { text: 'Delete', run: () => edit('Delete', item), danger: true },
+    ]));
   }
   grid.append(card);
+}
+
+function showTeam(members) {
+  const team = find('#team');
+  team.hidden = members.length < 2;
+  team.setAttribute('aria-label', members.length + ' people on this board');
+  team.title = members.map(member => member.email).join('\n');
+  const people = members.slice(0, 4).map(member => member.email[0].toUpperCase());
+  if (members.length > 4) people.push('+' + (members.length - 4));
+  team.replaceChildren(...people.map(text => {
+    const person = document.createElement('span');
+    person.textContent = text;
+    return person;
+  }));
 }
 
 let renderQueue = Promise.resolve();
@@ -272,7 +301,6 @@ async function renderBoard() {
   const scroll = grid.scrollLeft;
   create.textContent = insideBoard ? '+ Add list' : '+ New board';
   grid.classList.toggle('columns', insideBoard);
-  find('#back').hidden = !insideBoard;
   if (!grid.children.length) notice.textContent = 'Loading…';
   try {
     await renderAccountIdentity((await api('me')).email);
@@ -285,6 +313,10 @@ async function renderBoard() {
       membersById = new Map(members.map(member => [member.id, member]));
       readOnly = board.role === 'viewer';
       find('#role').textContent = board.role;
+      find('#role').hidden = board.role === 'owner';
+      showTeam(members);
+      find('#board-menu').hidden = false;
+      find('#rename-board').hidden = find('#delete-board').hidden = board.role !== 'owner';
       find('#share').hidden = board.role !== 'owner';
       find('#open-activity').hidden = false;
       create.hidden = readOnly;
@@ -298,6 +330,7 @@ async function renderBoard() {
     const groups = Map.groupBy(taskTools.filterBoard(cards), card => card.list_id);
     grid.replaceChildren();
     items.forEach(item => tile(item, groups.get(item.id) || []));
+    if (insideBoard) grid.append(create);
     notice.textContent = items.length ? '' : readOnly ? 'No lists yet.' : 'Create your first ' + kind + ' to get started.';
     if (!insideBoard) {
       if (operation === 'Create' || operation === 'Rename') search.value = '';
@@ -323,8 +356,10 @@ window.addEventListener('pagehide', () => {
   find('#people').replaceChildren();
   find('#discussion').close();
   find('#sharing').close();
-  find('#activity-history').close();
+  sidePanel.close();
   find('#open-activity').hidden = true;
+  find('#board-menu').hidden = true;
+  showTeam([]);
   find('#requests').replaceChildren();
   find('#members').replaceChildren();
   find('#inbox').hidden = true;
@@ -416,7 +451,7 @@ function enableMove(row, card) {
     const column = stack.parentElement;
     const adjacent = event.key === 'ArrowLeft' ? column.previousElementSibling
       : event.key === 'ArrowRight' ? column.nextElementSibling : null;
-    if (adjacent) moveCard(row, adjacent.querySelector('.stack'), null);
+    if (adjacent?.matches('article')) moveCard(row, adjacent.querySelector('.stack'), null);
   };
 }
 

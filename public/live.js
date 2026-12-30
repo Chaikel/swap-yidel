@@ -12,7 +12,9 @@ function clearBoard() {
   dialog.close();
   sharing.close();
   boardChat.reset();
-  find('#activity-history').close();
+  sidePanel.close();
+  find('#board-menu').hidden = true;
+  showTeam([]);
   find('#open-activity').hidden = true;
   membersById.clear();
   grid.replaceChildren();
@@ -28,7 +30,7 @@ function clearBoard() {
 function refreshBoard() {
   clearTimeout(refreshTimer);
   refreshTimer = setTimeout(async () => {
-    if (dragging || grid.inert) return refreshBoard();
+    if (dragging || grid.inert || grid.querySelector('.menu:popover-open')) return refreshBoard();
     if (dialog.open) {
       pendingRefresh = true;
       try {
@@ -63,7 +65,7 @@ function connectLive() {
       connectionId = change.id;
       retryDelay = 1000;
       liveState.textContent = 'Live';
-      liveState.classList.add('connected');
+      liveState.classList.remove('offline');
       if (discussion.open) refreshComments();
       boardChat.reconnected();
       if (initialLoad) {
@@ -81,7 +83,7 @@ function connectLive() {
     }
     if (String(change.board) !== selected) return;
     if (change.type === 'removed') return clearBoard();
-    if (find('#activity-history').open) refreshActivity();
+    if (!activityPane.hidden) refreshActivity();
     if (change.type === 'attachments') {
       if (dialog.open && target?.id === change.card) refreshAttachments();
       return;
@@ -95,7 +97,7 @@ function connectLive() {
   socket.onclose = async event => {
     if (socket !== liveSocket) return;
     connectionId = '';
-    liveState.classList.remove('connected');
+    liveState.classList.add('offline');
     liveState.textContent = 'Reconnecting';
     if (event.code === 4001) return location.replace('/login');
     try {

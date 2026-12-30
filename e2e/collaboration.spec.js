@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { chooseOption } = require('./helpers');
 const { readFile } = require('node:fs/promises');
 
 test('attachments, mentions and live board history work across editor and viewer accounts', async ({ browser, baseURL }) => {
@@ -26,7 +27,7 @@ test('attachments, mentions and live board history work across editor and viewer
     await expect(page.locator('#live-state')).toHaveText('Live');
     await expect(page.getByRole('button', {name:'Prototype', exact:true})).toBeVisible();
   }
-  await viewer.locator('#open-activity').click();
+  await chooseOption(viewer, 'Board options', 'Activity');
   await expect(viewer.locator('#activity-list')).toContainText('Created card · Prototype');
   await editor.getByRole('button', {name:'Prototype', exact:true}).click();
   await editor.locator('#description').fill('Unsaved editor draft');
@@ -35,7 +36,7 @@ test('attachments, mentions and live board history work across editor and viewer
   await expect(editor.locator('#attachment-list').getByRole('link', {name:'draft.txt'})).toBeVisible();
   await expect(editor.locator('#description')).toHaveValue('Unsaved editor draft');
   await expect(viewer.locator('#activity-list')).toContainText('Attached a file · Prototype');
-  await viewer.locator('#close-activity').click();
+  await viewer.locator('#close-panel').click();
   await viewer.getByRole('button', {name:'Prototype', exact:true}).click();
   await expect(viewer.locator('#attachment-upload')).toBeHidden();
   await expect(viewer.locator('#attachment-list button')).toHaveCount(0);

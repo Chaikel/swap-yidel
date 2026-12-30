@@ -4,7 +4,11 @@ const voiceControl = (() => {
   const panel = find('#voice-panel');
   const status = find('#voice-status');
   const undo = find('#voice-undo');
+  const note = find('#voice-note');
+  const dictate = find('#dictate');
+  const dictateStatus = find('#dictate-status');
   let session;
+  let finish = () => {};
   let added;
 
   const speechErrors = {
@@ -19,10 +23,47 @@ const voiceControl = (() => {
     status.textContent = message;
   }
 
-  function finish() {
-    session = null;
-    button.textContent = 'Voice';
-    button.classList.remove('listening');
+  // Listens once. Only one button can listen at a time.
+  function listen(control, idleLabel, tell, onHeard) {
+    const label = control.querySelector('span');
+    const recognition = new Recognition();
+    session = recognition;
+    finish = () => {
+      session = null;
+      label.textContent = idleLabel;
+      control.classList.remove('listening');
+    };
+    recognition.lang = 'en-US';
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 5;
+    // A canceled session can still deliver events, so ignore all but the current one.
+    recognition.onresult = event => {
+      if (session !== recognition) return;
+      const result = event.results[event.results.length - 1];
+      if (!result.isFinal) return tell('Listening… ' + result[0].transcript);
+      const transcripts = Array.from(result, option => option.transcript.trim());
+      cancel();
+      onHeard(transcripts);
+    };
+    recognition.onerror = event => {
+      if (session !== recognition) return;
+      finish();
+      tell(speechErrors[event.error] || 'Speech recognition failed. Try again.');
+    };
+    recognition.onend = () => {
+      if (session !== recognition) return;
+      finish();
+      tell(speechErrors['no-speech']);
+    };
+    label.textContent = 'Stop listening';
+    control.classList.add('listening');
+    tell('Listening…');
+    try {
+      recognition.start();
+    } catch {
+      finish();
+      tell('Speech recognition failed. Try again.');
+    }
   }
 
   function cancel() {
@@ -63,6 +104,8 @@ const voiceControl = (() => {
       const results = transcripts.map(text => voiceCommand.parse(text, lists));
       // Chrome's first guess wins unless only a later one is a valid command.
       const result = results.find(item => !item.error) || results[0];
+      // Anything that is not an "add … to …" command becomes a question for the assistant.
+      if (result.error === 'command' && assistant.suggest(transcripts[0])) return say('Check the message, then choose Send.');
       if (result.error) return say(explain(result.error, 'Heard “' + transcripts[0] + '”.', lists, result.name));
       const card = await api(collection + '/' + result.list.id + '/cards', 'POST', { title: result.title });
       added = card;
@@ -79,40 +122,29 @@ const voiceControl = (() => {
       return say('Canceled.');
     }
     forget();
-    const recognition = new Recognition();
-    session = recognition;
-    recognition.lang = 'en-US';
-    recognition.interimResults = true;
-    recognition.maxAlternatives = 5;
-    // A canceled session can still deliver events, so ignore all but the current one.
-    recognition.onresult = event => {
-      if (session !== recognition) return;
-      const result = event.results[event.results.length - 1];
-      if (!result.isFinal) return say('Listening… ' + result[0].transcript);
-      const transcripts = Array.from(result, option => option.transcript.trim());
-      cancel();
-      run(transcripts);
-    };
-    recognition.onerror = event => {
-      if (session !== recognition) return;
-      finish();
-      say(speechErrors[event.error] || 'Speech recognition failed. Try again.');
-    };
-    recognition.onend = () => {
-      if (session !== recognition) return;
-      finish();
-      say(speechErrors['no-speech']);
-    };
-    button.textContent = 'Stop listening';
-    button.classList.add('listening');
-    say('Listening…');
-    try {
-      recognition.start();
-    } catch {
-      finish();
-      say('Speech recognition failed. Try again.');
-    }
+    note.hidden = false;
+    listen(button, 'Voice', say, run);
   };
+
+  // In the "Create card" window, speech fills in the title.
+  const tellTitle = message => { dictateStatus.textContent = message; };
+  dictate.onclick = () => {
+    if (session) {
+      cancel();
+      return tellTitle('Canceled.');
+    }
+    listen(dictate, 'Say the title', message => tellTitle(message + ' Chrome may send the audio to Google.'), ([text]) => {
+      input.value = (text.charAt(0).toUpperCase() + text.slice(1)).slice(0, 80);
+      tellTitle('');
+      input.focus();
+    });
+  };
+
+  function showDictation(allowed) {
+    find('#dictate-row').hidden = !Recognition || !allowed;
+    tellTitle('');
+  }
+  dialog.addEventListener('close', cancel);
 
   undo.onclick = () => request(async () => {
     // Someone may have moved the card since it was added.
@@ -131,10 +163,17 @@ const voiceControl = (() => {
       cancel();
       forget();
       say('');
+      note.hidden = true;
     }
+  }
+
+  function stop() {
+    if (!session) return;
+    cancel();
+    say('');
   }
 
   window.addEventListener('pagehide', () => show(false));
 
-  return { show };
+  return { show, showDictation, stop };
 })();

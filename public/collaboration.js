@@ -1,4 +1,4 @@
-const activityHistory = find('#activity-history');
+const activityPane = find('#activity');
 const activityStatus = find('#activity-status');
 const activityList = find('#activity-list');
 let activityVersion = 0;
@@ -7,7 +7,7 @@ async function refreshActivity() {
   const version = ++activityVersion;
   try {
     const rows = await api('boards/' + selected + '/activity');
-    if (version !== activityVersion || !activityHistory.open) return;
+    if (version !== activityVersion || activityPane.hidden) return;
     activityList.replaceChildren();
     for (const event of rows) {
       const row = document.createElement('li');
@@ -35,17 +35,17 @@ async function refreshActivity() {
     }
   }
 }
-find('#open-activity').onclick = () => {
-  activityStatus.textContent = 'Loading activity…';
-  activityHistory.showModal();
-  refreshActivity();
-};
-find('#refresh-activity').onclick = refreshActivity;
-find('#close-activity').onclick = () => activityHistory.close();
-activityHistory.addEventListener('close', () => {
-  activityVersion++;
-  activityList.replaceChildren();
-  activityStatus.textContent = '';
+sidePanel.register('activity', {
+  open(focus) {
+    activityStatus.textContent = 'Loading activity…';
+    if (focus) find('#open-activity').focus();
+    refreshActivity();
+  },
+  close() {
+    activityVersion++;
+    activityList.replaceChildren();
+    activityStatus.textContent = '';
+  },
 });
 
 const attachments = find('#attachment-section');
